@@ -36,8 +36,8 @@ export function rankingFrom(approved, currentName = '') {
     .map((e, i) => ({ rank: i + 1, name: e.name, score: `${e.avg.toFixed(1)}%`, points: approved.filter(x => same(x.student, e.name)).length, avatar: e.name.trim()[0].toUpperCase(), color: colors[i % colors.length], you: same(e.name, currentName) }));
 }
 
-export function levelFor(count) {
-  const xp = count * 100, per = 500;
+export function levelFor(count, bonus = 0) {
+  const xp = count * 100 + bonus, per = 500;
   return { xp, level: Math.floor(xp / per) + 1, inLevel: xp % per, per, pct: Math.round((xp % per) / per * 100) };
 }
 export { same };
