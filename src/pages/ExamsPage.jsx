@@ -1,0 +1,50 @@
+import React, { useState } from 'react';
+import { Award, BookOpen, ChevronLeft, ShieldCheck, Trophy, Clock3, ClipboardCheck, Target, CheckCircle2, ClipboardList } from 'lucide-react';
+
+export const examCatalog = [
+  { id: 'ds-basics', title: 'أساسيات هياكل البيانات', subject: 'Data Structures', duration: '10 دقائق', level: 'متوسط', questions: [
+    { q: 'أي بنية بيانات تعمل بمبدأ LIFO؟', options: ['Queue', 'Stack', 'Tree', 'Graph'], answer: 1 },
+    { q: 'ما التعقيد الزمني للوصول إلى عنصر بمؤشر في Array؟', options: ['O(1)', 'O(n)', 'O(log n)', 'O(n²)'], answer: 0 },
+    { q: 'أي بنية مناسبة لتنفيذ FIFO؟', options: ['Stack', 'Heap', 'Queue', 'Tree'], answer: 2 },
+  ]},
+  { id: 'oop-intro', title: 'مبادئ البرمجة كائنية التوجه', subject: 'Object-Oriented Programming', duration: '10 دقائق', level: 'مبتدئ', questions: [
+    { q: 'ما المقصود بالتغليف Encapsulation؟', options: ['إخفاء التفاصيل الداخلية وتنظيم الوصول للبيانات', 'تكرار الكود', 'حذف الكائنات', 'ترتيب المصفوفة'], answer: 0 },
+    { q: 'أي مفهوم يسمح بإعادة تعريف سلوك الدالة في الصنف المشتق؟', options: ['Compilation', 'Overriding', 'Indexing', 'Iteration'], answer: 1 },
+    { q: 'ما الذي يُستخدم لإنشاء كائن من Class؟', options: ['Loop', 'Condition', 'Constructor', 'Array'], answer: 2 },
+  ]},
+  { id: 'db-intro', title: 'مدخل إلى قواعد البيانات', subject: 'Database Systems', duration: '8 دقائق', level: 'مبتدئ', questions: [
+    { q: 'ما وظيفة المفتاح الأساسي Primary Key؟', options: ['تكرار السجلات', 'تمييز كل سجل بشكل فريد', 'حذف الجدول', 'تشفير قاعدة البيانات'], answer: 1 },
+    { q: 'أي أمر SQL يُستخدم لاسترجاع البيانات؟', options: ['SELECT', 'UPDATE', 'DROP', 'INSERT'], answer: 0 },
+    { q: 'ما الغرض الأساسي من Foreign Key؟', options: ['تغيير اسم الجدول', 'تحديد حجم الحقل', 'ربط الجداول والحفاظ على التكامل المرجعي', 'ترتيب النتائج'], answer: 2 },
+  ]},
+];
+
+export function ExamsPage() {
+  const [selectedExam, setSelectedExam] = useState(null);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [finished, setFinished] = useState(false);
+  const [results, setResults] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem('nis-honors-exam-results-v1') || '[]'); return Array.isArray(saved) ? saved : []; }
+    catch { return []; }
+  });
+  const startExam = exam => { setSelectedExam(exam); setQuestionIndex(0); setAnswers({}); setFinished(false); };
+  const finishExam = () => {
+    const score = selectedExam.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
+    const result = { id: `${selectedExam.id}-${Date.now()}`, title: selectedExam.title, score, total: selectedExam.questions.length, date: new Date().toLocaleDateString('ar-EG') };
+    const next = [result, ...results].slice(0, 20);
+    setResults(next);
+    try { localStorage.setItem('nis-honors-exam-results-v1', JSON.stringify(next)); } catch (error) { console.warn('تعذر حفظ نتيجة الاختبار:', error); }
+    setFinished(true);
+  };
+  if (selectedExam && finished) {
+    const score = selectedExam.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
+    return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><Award size={13}/> EXAM RESULT</span><h1>نتيجة الاختبار</h1><p>{selectedExam.title}</p></div><div className="achievements-heading-icon"><Trophy size={36}/></div></div><section className="panel exam-result-panel"><div className="exam-score-ring"><strong>{Math.round(score / selectedExam.questions.length * 100)}%</strong><span>نتيجتك</span></div><h2>{score === selectedExam.questions.length ? 'ممتاز! إجابات كلها صحيحة' : score > 0 ? 'أحسنت، استمر في التقدم' : 'بداية جيدة، حاول مرة أخرى'}</h2><p>أجبت إجابة صحيحة عن {score} من {selectedExam.questions.length} أسئلة.</p><div className="exam-result-actions"><button onClick={() => startExam(selectedExam)}>إعادة الاختبار</button><button className="exam-secondary" onClick={() => setSelectedExam(null)}>العودة للاختبارات</button></div></section></div>;
+  }
+  if (selectedExam) {
+    const question = selectedExam.questions[questionIndex];
+    const chosen = answers[questionIndex];
+    return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><ClipboardCheck size={13}/> EXAM IN PROGRESS</span><h1>{selectedExam.title}</h1><p>{selectedExam.subject}</p></div><div className="achievements-heading-icon"><BookOpen size={36}/></div></div><section className="panel exam-question-panel"><div className="exam-progress-line"><span>السؤال {questionIndex + 1} من {selectedExam.questions.length}</span><b>{Math.round((questionIndex + 1) / selectedExam.questions.length * 100)}%</b></div><div className="exam-progress-track"><i style={{width: `${(questionIndex + 1) / selectedExam.questions.length * 100}%`}}/></div><h2>{question.q}</h2><div className="exam-options">{question.options.map((option, i) => <button key={option} className={chosen === i ? 'selected' : ''} onClick={() => setAnswers(current => ({...current, [questionIndex]: i}))}><span>{String.fromCharCode(65 + i)}</span>{option}</button>)}</div><div className="exam-question-actions"><button className="exam-secondary" onClick={() => setSelectedExam(null)}>إنهاء لاحقًا</button>{questionIndex < selectedExam.questions.length - 1 ? <button disabled={chosen === undefined} onClick={() => setQuestionIndex(i => i + 1)}>السؤال التالي <ChevronLeft size={16}/></button> : <button disabled={chosen === undefined} onClick={finishExam}>إنهاء الاختبار <CheckCircle2 size={16}/></button>}</div></section></div>;
+  }
+  return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><ClipboardCheck size={13}/> NIS EXAM CENTER</span><h1>مركز الاختبارات</h1><p>اختبر معلوماتك وتابع نتائج محاولاتك في مكان واحد.</p></div><div className="achievements-heading-icon"><BookOpen size={36}/></div></div><div className="exam-intro-strip"><div><b>جاهز للتحدي؟</b><span>اختر اختبارًا تجريبيًا وابدأ المحاولة.</span></div><div><Target size={23}/><strong>{examCatalog.length} اختبارات متاحة</strong></div></div><div className="exam-catalog">{examCatalog.map(exam => <article className="panel exam-card" key={exam.id}><div className="exam-card-icon"><BookOpen size={24}/></div><span className="exam-level">{exam.level}</span><h2>{exam.title}</h2><p>{exam.subject}</p><div className="exam-card-meta"><span><Clock3 size={14}/>{exam.duration}</span><span><ClipboardList size={14}/>{exam.questions.length} أسئلة</span></div><button onClick={() => startExam(exam)}>ابدأ الاختبار <ChevronLeft size={16}/></button></article>)}</div><section className="panel exam-history"><div className="panel-title"><div><ClipboardCheck size={21}/><h2>سجل محاولاتي</h2></div><span className="exam-history-count">{results.length} محاولة محفوظة</span></div>{results.length ? <div className="exam-history-list">{results.map(item => <div className="exam-history-row" key={item.id}><div><b>{item.title}</b><small>{item.date}</small></div><strong>{item.score} / {item.total}</strong></div>)}</div> : <div className="exam-history-empty">لم تسجل أي محاولة بعد. ابدأ أول اختبار لتظهر نتيجتك هنا.</div>}<div className="achievement-demo-note"><ShieldCheck size={15}/> الاختبارات والنتائج تجريبية، وتُحفظ محليًا على هذا الجهاز فقط.</div></section></div>;
+}
