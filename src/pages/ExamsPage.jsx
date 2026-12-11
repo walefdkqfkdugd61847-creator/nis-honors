@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../supabase';
+import { ExamAdmin } from './ExamAdmin';
 import { Award, BookOpen, ChevronLeft, ShieldCheck, Trophy, Clock3, ClipboardCheck, Target, CheckCircle2, ClipboardList } from 'lucide-react';
 
 export const examCatalog = [
@@ -19,7 +21,20 @@ export const examCatalog = [
   ]},
 ];
 
-export function ExamsPage() {
+export function ExamsPage({ user }) {
+  const isAdmin = user?.role === 'admin';
+  const [catalog, setCatalog] = useState(examCatalog);
+  const [subjects, setSubjects] = useState([]);
+  const [loadNote, setLoadNote] = useState('');
+  const loadCatalog = async () => {
+    const [ex, sub] = await Promise.all([
+      supabase.from('exams').select('id,title,subject,duration,level,questions').order('created_at', { ascending: true }),
+      supabase.from('subjects').select('id,name').order('name'),
+    ]);
+    if (ex.error) { setLoadNote('تعذر تحميل الاختبارات من القاعدة؛ تُعرض الاختبارات التجريبية.'); return; }
+    setLoadNote(''); setCatalog(ex.data || []); if (!sub.error) setSubjects(sub.data || []);
+  };
+  useEffect(() => { loadCatalog(); }, []);
   const [selectedExam, setSelectedExam] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -46,5 +61,5 @@ export function ExamsPage() {
     const chosen = answers[questionIndex];
     return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><ClipboardCheck size={13}/> EXAM IN PROGRESS</span><h1>{selectedExam.title}</h1><p>{selectedExam.subject}</p></div><div className="achievements-heading-icon"><BookOpen size={36}/></div></div><section className="panel exam-question-panel"><div className="exam-progress-line"><span>السؤال {questionIndex + 1} من {selectedExam.questions.length}</span><b>{Math.round((questionIndex + 1) / selectedExam.questions.length * 100)}%</b></div><div className="exam-progress-track"><i style={{width: `${(questionIndex + 1) / selectedExam.questions.length * 100}%`}}/></div><h2>{question.q}</h2><div className="exam-options">{question.options.map((option, i) => <button key={option} className={chosen === i ? 'selected' : ''} onClick={() => setAnswers(current => ({...current, [questionIndex]: i}))}><span>{String.fromCharCode(65 + i)}</span>{option}</button>)}</div><div className="exam-question-actions"><button className="exam-secondary" onClick={() => setSelectedExam(null)}>إنهاء لاحقًا</button>{questionIndex < selectedExam.questions.length - 1 ? <button disabled={chosen === undefined} onClick={() => setQuestionIndex(i => i + 1)}>السؤال التالي <ChevronLeft size={16}/></button> : <button disabled={chosen === undefined} onClick={finishExam}>إنهاء الاختبار <CheckCircle2 size={16}/></button>}</div></section></div>;
   }
-  return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><ClipboardCheck size={13}/> NIS EXAM CENTER</span><h1>مركز الاختبارات</h1><p>اختبر معلوماتك وتابع نتائج محاولاتك في مكان واحد.</p></div><div className="achievements-heading-icon"><BookOpen size={36}/></div></div><div className="exam-intro-strip"><div><b>جاهز للتحدي؟</b><span>اختر اختبارًا تجريبيًا وابدأ المحاولة.</span></div><div><Target size={23}/><strong>{examCatalog.length} اختبارات متاحة</strong></div></div><div className="exam-catalog">{examCatalog.map(exam => <article className="panel exam-card" key={exam.id}><div className="exam-card-icon"><BookOpen size={24}/></div><span className="exam-level">{exam.level}</span><h2>{exam.title}</h2><p>{exam.subject}</p><div className="exam-card-meta"><span><Clock3 size={14}/>{exam.duration}</span><span><ClipboardList size={14}/>{exam.questions.length} أسئلة</span></div><button onClick={() => startExam(exam)}>ابدأ الاختبار <ChevronLeft size={16}/></button></article>)}</div><section className="panel exam-history"><div className="panel-title"><div><ClipboardCheck size={21}/><h2>سجل محاولاتي</h2></div><span className="exam-history-count">{results.length} محاولة محفوظة</span></div>{results.length ? <div className="exam-history-list">{results.map(item => <div className="exam-history-row" key={item.id}><div><b>{item.title}</b><small>{item.date}</small></div><strong>{item.score} / {item.total}</strong></div>)}</div> : <div className="exam-history-empty">لم تسجل أي محاولة بعد. ابدأ أول اختبار لتظهر نتيجتك هنا.</div>}<div className="achievement-demo-note"><ShieldCheck size={15}/> الاختبارات والنتائج تجريبية، وتُحفظ محليًا على هذا الجهاز فقط.</div></section></div>;
+  return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><ClipboardCheck size={13}/> NIS EXAM CENTER</span><h1>مركز الاختبارات</h1><p>اختبر معلوماتك وتابع نتائج محاولاتك في مكان واحد.</p></div><div className="achievements-heading-icon"><BookOpen size={36}/></div></div><div className="exam-intro-strip"><div><b>جاهز للتحدي؟</b><span>اختر اختبارًا تجريبيًا وابدأ المحاولة.</span></div><div><Target size={23}/><strong>{examCatalog.length} اختبارات متاحة</strong></div></div>{isAdmin && <ExamAdmin exams={catalog} subjects={subjects} userId={user.id} onChanged={loadCatalog}/>}{loadNote && <div className="achievement-demo-note">{loadNote}</div>}{!catalog.length && <div className="exam-history-empty">لا توجد اختبارات بعد.</div>}<div className="exam-catalog">{catalog.map(exam => <article className="panel exam-card" key={exam.id}><div className="exam-card-icon"><BookOpen size={24}/></div><span className="exam-level">{exam.level}</span><h2>{exam.title}</h2><p>{exam.subject}</p><div className="exam-card-meta"><span><Clock3 size={14}/>{exam.duration}</span><span><ClipboardList size={14}/>{exam.questions.length} أسئلة</span></div><button onClick={() => startExam(exam)}>ابدأ الاختبار <ChevronLeft size={16}/></button></article>)}</div><section className="panel exam-history"><div className="panel-title"><div><ClipboardCheck size={21}/><h2>سجل محاولاتي</h2></div><span className="exam-history-count">{results.length} محاولة محفوظة</span></div>{results.length ? <div className="exam-history-list">{results.map(item => <div className="exam-history-row" key={item.id}><div><b>{item.title}</b><small>{item.date}</small></div><strong>{item.score} / {item.total}</strong></div>)}</div> : <div className="exam-history-empty">لم تسجل أي محاولة بعد. ابدأ أول اختبار لتظهر نتيجتك هنا.</div>}<div className="achievement-demo-note"><ShieldCheck size={15}/> الاختبارات والنتائج تجريبية، وتُحفظ محليًا على هذا الجهاز فقط.</div></section></div>;
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { supabase } from '../supabase';
 import { BookOpen, GraduationCap, Search, ShieldCheck, ClipboardCheck, CheckCircle2, FileText } from 'lucide-react';
 
 export const starterGradeRecords = [
@@ -11,6 +12,8 @@ export const starterGradeRecords = [
 ];
 
 export function GradesPage({ user }) {
+  const [subjectOptions, setSubjectOptions] = useState([]);
+  useEffect(() => { supabase.from('subjects').select('name').order('name').then(({ data }) => setSubjectOptions((data || []).map(r => r.name))); }, []);
   const isAdmin = user.role === 'admin';
   const [records, setRecords] = useState(() => {
     try {
@@ -97,7 +100,7 @@ export function GradesPage({ user }) {
       <div className="panel-title"><div><ClipboardCheck size={21}/><h2>إضافة درجة لطالب</h2></div><span className="grades-admin-tag">صلاحية الإدارة</span></div>
       <div className="grades-form-grid">
         <label>اسم الطالب<input value={student} onChange={e => setStudent(e.target.value)} placeholder="مثال: Mohamed" required/></label>
-        <label>اسم المادة<input value={subject} onChange={e => setSubject(e.target.value)} placeholder="اسم المادة" required/></label>
+        <label>اسم المادة<input list="nis-subjects" value={subject} onChange={e => setSubject(e.target.value)} placeholder="اسم المادة" required/><datalist id="nis-subjects">{subjectOptions.map(n => <option key={n} value={n}/>)}</datalist></label>
         <label>الفصل الدراسي<input value={term} onChange={e => setTerm(e.target.value)} required/></label>
         <label>الدرجة الحاصل عليها<input type="number" min="0" step="0.5" value={score} onChange={e => setScore(e.target.value)} placeholder="مثال: 85" required/></label>
         <label>الدرجة النهائية<input type="number" min="1" step="0.5" value={maxScore} onChange={e => setMaxScore(e.target.value)} required/></label>
