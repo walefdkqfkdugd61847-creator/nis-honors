@@ -3,7 +3,8 @@ import { loadProfile, signOutAccount } from './auth';
 import React, { useEffect, useState } from 'react';
 import { Bell, ChevronDown, ChevronLeft, Crown, FileBadge, GraduationCap, Medal, Menu, Search, Settings, ShieldCheck, Sparkles, Star, Trophy, Users, X, ArrowUpRight, LogOut, UserRound, ClipboardCheck, Gem } from 'lucide-react';
 import { nav } from './data/students';
-import { approvedOf, achievementsFrom, rankingFrom } from './derive';
+import { approvedOf, achievementsFrom, same } from './derive';
+import { fetchRequests, submitRequest, reviewRequest, fetchGrades, fetchRanking } from './db';
 import { Stat, PanelTitle, Achievement } from './components/common';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { SettingsPage } from './pages/SettingsPage';
@@ -44,72 +45,49 @@ export function App() {
   const [active, setActive] = useState('الرئيسية');
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState(false);
-  const [notifications, setNotifications] = useState(() => {
-    const starter = [
-      { id: 1, type: 'info', title: 'مرحبًا بك في NIS HONORS', message: 'ستظهر هنا إشعارات اعتماد طلباتك وتحديثات حسابك.', time: 'الآن', read: false },
-    ];
-    try {
-      const saved = localStorage.getItem('nis-honors-notifications-v2');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (error) { console.warn('تعذر قراءة الإشعارات المحفوظة:', error); }
-    return starter;
-  });
-  useEffect(() => {
-    try { localStorage.setItem('nis-honors-notifications-v2', JSON.stringify(notifications)); }
-    catch (error) { console.warn('تعذر حفظ الإشعارات على هذا الجهاز:', error); }
-  }, [notifications]);
   const [query, setQuery] = useState('');
-  const [reviewItems, setReviewItems] = useState(() => {
-    const starter = [
-      { id: 1, student: 'Ahmed Hassan', achievement: 'الدرجة النهائية في Data Structures', category: 'تفوق أكاديمي', submitted: 'منذ 25 دقيقة' },
-      { id: 2, student: 'Sara Mohamed', achievement: 'الحصول على 95% في اختبار OOP', category: 'نتيجة اختبار', submitted: 'منذ ساعة' },
-      { id: 3, student: 'Omar Ali', achievement: 'إتمام مشروع قواعد البيانات', category: 'مشروع دراسي', submitted: 'منذ 3 ساعات' },
-    ];
-    try {
-      const saved = localStorage.getItem('nis-honors-review-pending-v1');
-      if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; }
-    } catch (error) { console.warn('تعذر قراءة الطلبات المحفوظة:', error); }
-    return starter;
-  });
-  const [reviewedItems, setReviewedItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem('nis-honors-review-history-v1');
-      if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; }
-    } catch (error) { console.warn('تعذر قراءة سجل المراجعة المحفوظ:', error); }
-    return [];
-  });
+  const [requests, setRequests] = useState([]);
+  const [grades, setGrades] = useState([]);
+  const [rankingRaw, setRankingRaw] = useState([]);
+  const [readIds, setReadIds] = useState([]);
+  const isStaff = authUser?.role === 'admin' || authUser?.role === 'moderator';
+  const readKey = `nis-honors-read-v1-${authUser?.id || 'x'}`;
+  const reloadAll = async () => {
+    if (!authUser) return;
+    const [reqs, grs, rk] = await Promise.all([fetchRequests(), fetchGrades(authUser), fetchRanking()]);
+    setRequests(reqs); setGrades(grs); setRankingRaw(rk);
+  };
+  useEffect(() => { reloadAll(); }, [authUser?.id, active]);
   useEffect(() => {
-    try {
-      localStorage.setItem('nis-honors-review-pending-v1', JSON.stringify(reviewItems));
-      localStorage.setItem('nis-honors-review-history-v1', JSON.stringify(reviewedItems));
-    } catch (error) { console.warn('تعذر حفظ سجل المراجعة على هذا الجهاز:', error); }
-  }, [reviewItems, reviewedItems]);
-  const reviewItem = (id, status, decisionNote = '') => {
-    const item = reviewItems.find(entry => entry.id === id);
-    if (!item) return;
-    setReviewItems(items => items.filter(entry => entry.id !== id));
-    setReviewedItems(items => [{ ...item, status, decisionNote, reviewedAt: new Date().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) }, ...items]);
-    const approved = status === 'approved';
-    setNotifications(items => [{
-      id: Date.now(),
-      type: approved ? 'success' : 'info',
-      title: approved ? 'تم اعتماد إنجاز' : 'تم رفض طلب إنجاز',
-      message: `${item.achievement} — ${approved ? 'تم اعتماد الطلب' : 'لم تتم الموافقة على الطلب'} المقدم من ${item.student}.${decisionNote ? ` ملاحظة المراجع: ${decisionNote}` : ''}`,
-      time: new Date().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }),
-      read: false,
-    }, ...items]);
+    try { const v = JSON.parse(localStorage.getItem(readKey) || '[]'); setReadIds(Array.isArray(v) ? v : []); } catch { setReadIds([]); }
+  }, [readKey]);
+  const saveRead = ids => { setReadIds(ids); try { localStorage.setItem(readKey, JSON.stringify(ids)); } catch { /* ignore */ } };
+  const reviewItems = requests.filter(r => r.status === 'pending');
+  const reviewedItems = requests.filter(r => r.status !== 'pending');
+  const submitRequestFromStudent = async item => {
+    const res = await submitRequest(authUser, item);
+    if (res.error) window.alert(res.error);
+    await reloadAll();
+  };
+  const reviewItem = async (id, status, decisionNote = '') => {
+    const res = await reviewRequest(id, status, decisionNote, authUser.id);
+    if (res.error) window.alert(res.error);
+    await reloadAll();
   };
   const approved = approvedOf(reviewedItems);
-  const ranking = rankingFrom(approved, authUser?.name || '');
+  const ranking = rankingRaw.map(r => ({ ...r, you: same(r.name, authUser?.name || '') }));
   const filtered = ranking.filter(s => s.name.toLowerCase().includes(query.toLowerCase()));
   const latest = achievementsFrom(approved).slice(0, 3);
   const select = label => { setActive(label); setMenuOpen(false); setNotice(false); };
+  const notifications = [
+    ...(isStaff
+      ? reviewItems.map(i => ({ id: `p-${i.id}`, type: 'info', title: 'طلب إنجاز جديد بانتظار المراجعة', message: `${i.student}: ${i.achievement}`, time: i.submitted }))
+      : requests.filter(i => i.status !== 'pending' && i.studentEmail === authUser?.email).map(i => ({ id: `r-${i.id}-${i.status}`, type: i.status === 'approved' ? 'success' : 'info', title: i.status === 'approved' ? 'تم اعتماد إنجازك' : 'تم رفض طلب الإنجاز', message: `${i.achievement}${i.decisionNote ? ` — ملاحظة المراجع: ${i.decisionNote}` : ''}`, time: i.reviewedAt }))),
+    { id: 'welcome', type: 'info', title: 'مرحبًا بك في NIS HONORS', message: 'ستظهر هنا إشعارات طلباتك وتحديثات حسابك.', time: '' },
+  ].map(n => ({ ...n, read: readIds.includes(n.id) }));
   const unreadCount = notifications.filter(item => !item.read).length;
-  const markNotificationRead = id => setNotifications(items => items.map(item => item.id === id ? { ...item, read: true } : item));
-  const markAllNotificationsRead = () => setNotifications(items => items.map(item => ({ ...item, read: true })));
+  const markNotificationRead = id => saveRead([...new Set([...readIds, id])]);
+  const markAllNotificationsRead = () => saveRead(notifications.map(n => n.id));
   const signOut = () => { signOutAccount(); setAuthUser(null); setActive('الرئيسية'); setMenuOpen(false); };
   if (!authReady) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',color:'#cbd5e1'}}>جارٍ التحميل…</div>;
   if (!authUser) return <AuthScreen onLogin={setAuthUser}/>;
@@ -129,7 +107,7 @@ export function App() {
         <button className="logout" onClick={signOut}><LogOut size={17}/> تسجيل الخروج</button><div className="side-footer"><GraduationCap size={25}/><span>ACHIEVE · COMPETE · EXCEL</span></div>
       </aside>
       <main className="main-content">
-        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={item => setReviewItems(items => [item, ...items])}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select}/> : <>
+        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
         <section className="hero"><div className="hero-stars">✦　·　✧　　　✦　　·　✧</div><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR JOURNEY TO EXCELLENCE</span><h1>NIS <em>HONORS</em></h1><div className="hero-motto">ACHIEVE <i>•</i> COMPETE <i>•</i> BE THE BEST</div><p>معًا نحو التميز والنجاح</p></div><div className="hero-trophy"><div className="trophy-glow"/><Trophy size={112} strokeWidth={1.2}/><div className="trophy-laurel">❧</div></div><div className="hero-bottom">A NEW CHAPTER OF ACHIEVEMENT <span>✦</span></div></section>
         <section className="stats-grid">
           <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>
