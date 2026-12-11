@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, ChartNoAxesColumn, Crown, FileBadge, GraduationCap, House, Settings, Trophy, ClipboardList, FileText } from 'lucide-react';
+import { Award, ChartNoAxesColumn, Crown, FileBadge, GraduationCap, House, Settings, Trophy, ClipboardList, FileText, CalendarDays, Megaphone, Library, Target } from 'lucide-react';
 
 export const students = [
   { rank: 1, name: 'Mohamed', score: '98.5%', points: 12, avatar: 'M', color: 'violet', you: true },
@@ -12,5 +12,5 @@ export const students = [
 export const nav = [
   { label: 'الرئيسية', icon: House }, { label: 'تقديم إنجاز', icon: Award }, { label: 'طلباتي', icon: ClipboardList }, { label: 'الإنجازات', icon: Trophy },
   { label: 'لوحة الشرف', icon: Crown }, { label: 'الشهادات', icon: FileBadge },
-  { label: 'الاختبارات', icon: ChartNoAxesColumn }, { label: 'الدرجات', icon: GraduationCap }, { label: 'التقارير الأكاديمية', icon: FileText }, { label: 'الإدارة', icon: Settings },
+  { label: 'الاختبارات', icon: ChartNoAxesColumn }, { label: 'الدرجات', icon: GraduationCap }, { label: 'التقارير الأكاديمية', icon: FileText }, { label: 'الإعلانات', icon: Megaphone }, { label: 'التقويم', icon: CalendarDays }, { label: 'المكتبة', icon: Library }, { label: 'التحديات', icon: Target }, { label: 'الإدارة', icon: Settings },
 ];
