@@ -2,14 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { BookOpen, GraduationCap, Search, ShieldCheck, ClipboardCheck, CheckCircle2, FileText } from 'lucide-react';
 
-export const starterGradeRecords = [
-  { id: 'gr-001', student: 'Mohamed', subject: 'Data Structures', term: 'الفصل الدراسي الأول', score: 96, maxScore: 100, date: '10 ديسمبر 2026' },
-  { id: 'gr-002', student: 'Mohamed', subject: 'Object-Oriented Programming', term: 'الفصل الدراسي الأول', score: 92, maxScore: 100, date: '10 ديسمبر 2026' },
-  { id: 'gr-003', student: 'Mohamed', subject: 'Database Systems', term: 'الفصل الدراسي الأول', score: 88, maxScore: 100, date: '10 ديسمبر 2026' },
-  { id: 'gr-004', student: 'Ahmed', subject: 'Data Structures', term: 'الفصل الدراسي الأول', score: 89, maxScore: 100, date: '10 ديسمبر 2026' },
-  { id: 'gr-005', student: 'Ahmed', subject: 'Object-Oriented Programming', term: 'الفصل الدراسي الأول', score: 94, maxScore: 100, date: '10 ديسمبر 2026' },
-  { id: 'gr-006', student: 'Ahmed', subject: 'Database Systems', term: 'الفصل الدراسي الأول', score: 91, maxScore: 100, date: '10 ديسمبر 2026' },
-];
+export const starterGradeRecords = [];
 
 export function GradesPage({ user }) {
   const [subjectOptions, setSubjectOptions] = useState([]);
