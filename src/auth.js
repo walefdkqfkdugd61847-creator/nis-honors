@@ -1,1 +1,38 @@
+import { supabase } from './supabase';
 
+const arabicError = (message = '') => {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login')) return 'البريد أو كلمة المرور غير صحيحة.';
+  if (m.includes('already registered')) return 'هذا البريد مسجّل بالفعل. سجّل الدخول بدلًا من ذلك.';
+  if (m.includes('email not confirmed')) return 'يجب تأكيد البريد الإلكتروني أولًا. افحص رسائلك.';
+  if (m.includes('rate limit')) return 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+  if (m.includes('password')) return 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.';
+  return 'حدث خطأ. حاول مرة أخرى.';
+};
+
+export async function loadProfile(authUser) {
+  const { data } = await supabase.from('profiles').select('full_name, role').eq('id', authUser.id).maybeSingle();
+  return {
+    id: authUser.id,
+    email: authUser.email,
+    name: data?.full_name || authUser.user_metadata?.full_name || authUser.email.split('@')[0],
+    role: data?.role || 'student',
+  };
+}
+
+export async function registerAccount({ name, email, password }) {
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(), password, options: { data: { full_name: name.trim() } },
+  });
+  if (error) return { error: arabicError(error.message) };
+  if (!data.session) return { notice: 'تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم سجّل الدخول.' };
+  return { user: await loadProfile(data.user) };
+}
+
+export async function loginAccount(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) return { error: arabicError(error.message) };
+  return { user: await loadProfile(data.user) };
+}
+
+export const signOutAccount = () => supabase.auth.signOut();
