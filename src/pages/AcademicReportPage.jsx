@@ -2,28 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Award, GraduationCap, ShieldCheck, FileText } from 'lucide-react';
 import { starterGradeRecords } from './GradesPage';
 
-export function AcademicReportPage({ user }) {
+export function AcademicReportPage({ user, grades = [] }) {
   const isAdmin = user.role === 'admin';
-  const [records, setRecords] = useState(() => {
-    try {
-      const saved = localStorage.getItem('nis-honors-grade-records-v1');
-      if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; }
-    } catch (error) { console.warn('تعذر قراءة سجل الدرجات للتقرير:', error); }
-    return starterGradeRecords;
-  });
+  const records = grades;
   const studentNames = [...new Set(records.map(item => item.student).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const [selectedStudent, setSelectedStudent] = useState(isAdmin ? (studentNames[0] || '') : (user.name || ''));
   const [selectedTerm, setSelectedTerm] = useState('all');
-  useEffect(() => {
-    const onStorage = event => {
-      if (event.key === 'nis-honors-grade-records-v1' && event.newValue) {
-        try { const parsed = JSON.parse(event.newValue); if (Array.isArray(parsed)) setRecords(parsed); }
-        catch (error) { console.warn('تعذر تحديث بيانات التقرير:', error); }
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
   const reportStudent = isAdmin ? selectedStudent : (user.name || '');
   const studentRows = records.filter(item => (item.student || '').toLocaleLowerCase() === reportStudent.toLocaleLowerCase());
   const reportTerms = [...new Set(studentRows.map(item => item.term).filter(Boolean))].sort((a, b) => a.localeCompare(b));

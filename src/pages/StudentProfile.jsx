@@ -1,11 +1,11 @@
-import { achievementsFrom, levelFor, readGrades, same } from '../derive';
+import { achievementsFrom, levelFor, same } from '../derive';
 import React from 'react';
 import { Award, BookOpen, FileBadge, GraduationCap, Medal, ShieldCheck, Star, Trophy, Gem, CheckCircle2, CalendarDays, Flame, FileText } from 'lucide-react';
 
-export function StudentProfile({ user, approved = [] }) {
-  const mineApproved = approved.filter(i => same(i.student, user.name));
+export function StudentProfile({ user, approved = [], grades = [] }) {
+  const mineApproved = approved.filter(i => (i.studentEmail && same(i.studentEmail, user.email)) || same(i.student, user.name));
   const lv = levelFor(mineApproved.length);
-  const subjectsCount = new Set(readGrades().filter(r => same(r.student, user.name)).map(r => r.subject)).size;
+  const subjectsCount = new Set(grades.map(r => r.subject)).size;
   const isAdmin = user.role === 'admin';
   const displayName = user.name || 'طالب NIS';
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();

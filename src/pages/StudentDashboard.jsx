@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Award, BookOpen, ChevronLeft, GraduationCap, Sparkles, Trophy, Clock3, ClipboardCheck, Target, CheckCircle2, ClipboardList } from 'lucide-react';
 import { starterGradeRecords } from './GradesPage';
 
-export function StudentDashboard({ user, pending, reviewed, onNavigate }) {
+export function StudentDashboard({ user, pending, reviewed, onNavigate, grades = [] }) {
   const goalStorageKey = `nis-honors-academic-goal-${(user.email || user.name || 'student').toLowerCase()}`;
   const [goalDraft, setGoalDraft] = useState(() => {
     try {
@@ -31,13 +31,6 @@ export function StudentDashboard({ user, pending, reviewed, onNavigate }) {
       setGoalMessage('تعذر الحفظ على هذا الجهاز؛ سيظل الهدف ظاهرًا مؤقتًا.');
     }
   };
-  const [grades] = useState(() => {
-    try {
-      const saved = localStorage.getItem('nis-honors-grade-records-v1');
-      if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; }
-    } catch (error) { console.warn('تعذر قراءة الدرجات للوحة الطالب:', error); }
-    return starterGradeRecords;
-  });
   const matchesStudent = item => item.studentEmail
     ? item.studentEmail.toLowerCase() === (user.email || '').toLowerCase()
     : (item.student || '').toLowerCase() === (user.name || '').toLowerCase();
