@@ -1,0 +1,21 @@
+import React from 'react';
+import { Megaphone, Pin, Trash2 } from 'lucide-react';
+import { AdminForm } from '../components/AdminForm';
+import { useRows, insertRow, deleteRow } from '../hooks';
+
+export function AnnouncementsPage({ user }) {
+  const { rows, loading, failed, reload } = useRows('announcements');
+  const isAdmin = user.role === 'admin';
+  const sorted = [...rows].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  return <div className="exams-page section-page">
+    <div className="achievements-heading"><div><span className="eyebrow"><Megaphone size={13}/> ANNOUNCEMENTS</span><h1>الإعلانات</h1><p>آخر الأخبار والتنبيهات من الإدارة.</p></div><div className="achievements-heading-icon"><Megaphone size={36}/></div></div>
+    {failed && <div className="auth-error">تعذر تحميل البيانات. شغّل supabase/sections.sql.</div>}
+    {isAdmin && <AdminForm title="نشر إعلان" fields={[{ name: 'title', label: 'العنوان', required: true }, { name: 'pinned', label: 'تثبيت في الأعلى', type: 'checkbox' }, { name: 'body', label: 'نص الإعلان', type: 'textarea', required: true, wide: true }]}
+      submitLabel="نشر" onSubmit={async v => { const r = await insertRow('announcements', { title: v.title.trim(), body: v.body.trim(), pinned: v.pinned, created_by: user.id }); if (!r.error) reload(); return r; }}/>}
+    <div className="section-list">{sorted.map(a => <article className={`section-card ${a.pinned ? 'pinned' : ''}`} key={a.id}>
+      <span className="section-card-icon">{a.pinned ? <Pin size={21}/> : <Megaphone size={21}/>}</span>
+      <div><b>{a.title}</b><small>{new Date(a.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })}{a.pinned && ' · مثبّت'}</small><p>{a.body}</p></div>
+      {isAdmin && <button className="section-del" aria-label="حذف" onClick={async () => { if (await deleteRow('announcements', a.id)) reload(); }}><Trash2 size={15}/></button>}
+    </article>)}{!loading && !sorted.length && <div className="empty">لا توجد إعلانات بعد.</div>}</div>
+  </div>;
+}

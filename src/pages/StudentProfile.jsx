@@ -2,9 +2,9 @@ import { achievementsFrom, levelFor, same } from '../derive';
 import React from 'react';
 import { Award, BookOpen, FileBadge, GraduationCap, Medal, ShieldCheck, Star, Trophy, Gem, CheckCircle2, CalendarDays, Flame, FileText } from 'lucide-react';
 
-export function StudentProfile({ user, approved = [], grades = [] }) {
+export function StudentProfile({ user, approved = [], grades = [], bonusXp = 0 }) {
   const mineApproved = approved.filter(i => (i.studentEmail && same(i.studentEmail, user.email)) || same(i.student, user.name));
-  const lv = levelFor(mineApproved.length);
+  const lv = levelFor(mineApproved.length, bonusXp);
   const subjectsCount = new Set(grades.map(r => r.subject)).size;
   const isAdmin = user.role === 'admin';
   const displayName = user.name || 'طالب NIS';
@@ -21,6 +21,6 @@ export function StudentProfile({ user, approved = [], grades = [] }) {
     <section className="profile-metrics"><div><span className="metric-icon gold"><Trophy size={20}/></span><b>{mineApproved.length}</b><small>نقطة إنجاز</small></div><div><span className="metric-icon purple"><Award size={20}/></span><b>{lv.xp}</b><small>إجمالي XP</small></div><div><span className="metric-icon blue"><FileBadge size={20}/></span><b>{mineApproved.length}</b><small>شهادة تقدير</small></div><div><span className="metric-icon green"><Flame size={20}/></span><b>{subjectsCount}</b><small>مواد مسجلة</small></div></section>
     <section className="panel profile-records"><div className="panel-title"><div><Medal size={22}/><h2>سجل الإنجازات</h2></div><span className="profile-section-note">آخر الإنجازات</span></div><div className="profile-record-list">{!records.length && <div className="profile-record-empty">لا توجد إنجازات معتمدة بعد. قدّم إنجازك الأول من صفحة «تقديم إنجاز».</div>}{records.map((record, index) => { const Icon = record.icon; return <article className="profile-record" key={record.title}><div className={`achievement-record-icon ${record.tone}`}><Icon size={22}/></div><div><b>{record.title}</b><span>{record.detail}</span><small><CalendarDays size={12}/>{record.date}</small></div><span className="profile-record-status"><CheckCircle2 size={14}/> معتمد</span></article>; })}</div></section>
     <section className="panel profile-certificates"><div className="panel-title"><div><FileBadge size={22}/><h2>الشهادات</h2></div><span className="profile-section-note">{mineApproved.length} شهادة</span></div><div className="profile-certificate-grid">{mineApproved.slice(0, 4).map((c, i) => <div key={c.id || i}><div className="mini-cert-icon"><FileText size={24}/></div><b>شهادة تقدير</b><span>{c.achievement}</span><small>{c.reviewedAt || ""}</small></div>)}{!mineApproved.length && <div className="profile-record-empty">لا توجد شهادات بعد. تُصدر شهادة لكل إنجاز معتمد.</div>}</div></section>
-    <div className="profile-demo-note"><ShieldCheck size={15}/> كل نقاط الملف محسوبة من إنجازاتك المعتمدة: 100 XP لكل إنجاز، و500 XP لكل مستوى.</div>
+    <div className="profile-demo-note"><ShieldCheck size={15}/> كل نقاط الملف محسوبة من إنجازاتك المعتمدة: 100 XP لكل إنجاز معتمد + نقاط التحديات المعتمدة، و500 XP لكل مستوى.</div>
   </div>;
 }
