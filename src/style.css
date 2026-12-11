@@ -163,3 +163,24 @@
 .goal-input-row button{flex:1;border:0;border-radius:9px;background:linear-gradient(110deg,#9b7bcf,#c3a35f);color:#101321;font-size:11px;font-weight:800;padding:0 12px;cursor:pointer}
 .student-goal-controls>small{display:block;color:#9ecdb9;font-size:10px;margin-top:9px;line-height:1.6}
 @media(max-width:700px){.student-goal-panel{grid-template-columns:1fr;gap:16px;padding:17px}.student-goal-controls{padding:13px}}
+
+/* v5.1 exam admin */
+.exam-admin{display:grid;gap:16px;margin-bottom:18px}
+.exam-admin h3{margin:0;font-size:16px}
+.exam-admin label{display:grid;gap:6px;font-size:13px;color:#cbd5e1}
+.exam-admin input,.exam-admin select{width:100%;min-height:42px;padding:0 12px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.6);color:inherit;font:inherit;box-sizing:border-box}
+.exam-admin button{min-height:42px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;font:inherit;font-weight:700;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.exam-admin-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.exam-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.exam-admin-form{display:grid;gap:14px}
+.exam-admin-question{display:grid;gap:8px;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:14px;margin:0}
+.exam-admin-question legend{padding:0 8px;font-weight:700}
+.exam-admin-actions{display:flex;gap:10px;flex-wrap:wrap}
+.exam-admin-chips{display:flex;gap:8px;flex-wrap:wrap}
+.exam-admin-chips span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(148,163,184,.15);font-size:13px}
+.exam-admin-chips button{min-height:0;padding:2px;background:transparent;color:inherit}
+.exam-admin-list{display:grid;gap:8px}
+.exam-admin-list>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(148,163,184,.1)}
+.exam-admin-list small{display:block;opacity:.7}
+.exam-admin-list button{min-height:36px;padding:0 10px;background:rgba(239,68,68,.18);color:#fca5a5}
+@media (max-width:560px){.exam-admin-row{grid-template-columns:1fr}}
