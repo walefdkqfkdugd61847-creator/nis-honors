@@ -1,0 +1,27 @@
+// Frame catalog. Visuals live in style.css (.frame-<id>). Unlock rules for missions are enforced in supabase/frames.sql.
+export const FRAMES = [
+  { id: 'basic', name: 'الذهبي الكلاسيكي', rarity: 'شائع', how: 'متاح للجميع' },
+  { id: 'neon', name: 'نيون', rarity: 'نادر', how: 'اعتمد إنجازك الأول' },
+  { id: 'fire', name: 'اللهب', rarity: 'نادر', how: 'احصل على 3 إنجازات معتمدة' },
+  { id: 'emerald', name: 'الزمرد', rarity: 'نادر', how: 'أكمل أول تحدٍّ معتمد' },
+  { id: 'ice', name: 'الجليد', rarity: 'ملحمي', how: 'أكمل 3 تحديات معتمدة' },
+  { id: 'galaxy', name: 'المجرة', rarity: 'ملحمي', how: 'اوصل إلى المستوى 3 (1000 XP)' },
+  { id: 'royal', name: 'الملكي', rarity: 'ملحمي', how: 'متوسط درجاتك 90% أو أكثر (3 درجات على الأقل)' },
+  { id: 'rainbow', name: 'قوس قزح', rarity: 'أسطوري', how: 'اجمع 3000 XP' },
+  { id: 'champion', name: 'بطل المنصة', rarity: 'خاص', how: 'يظهر تلقائيًا لصاحب المركز الأول', special: true },
+  { id: 'admin', name: 'مدير المنصة', rarity: 'خاص', how: 'مخصص لمدير المنصة', special: true },
+];
+export const GRANTABLE = FRAMES.filter(f => !f.special && f.id !== 'basic');
+export const frameName = id => FRAMES.find(f => f.id === id)?.name || id;
+
+export const MISSIONS = [
+  { frame: 'neon', title: 'الخطوة الأولى', desc: 'إنجاز واحد معتمد', goal: 1, cur: s => s.achievements },
+  { frame: 'fire', title: 'متوهّج', desc: '3 إنجازات معتمدة', goal: 3, cur: s => s.achievements },
+  { frame: 'emerald', title: 'متحدٍّ', desc: 'تحدٍّ واحد معتمد', goal: 1, cur: s => s.challenges },
+  { frame: 'ice', title: 'بارد الأعصاب', desc: '3 تحديات معتمدة', goal: 3, cur: s => s.challenges },
+  { frame: 'galaxy', title: 'رحّالة المجرة', desc: '1000 XP', goal: 1000, cur: s => s.xp },
+  { frame: 'royal', title: 'تاج التفوق', desc: 'متوسط 90% في 3 درجات', goal: 3, cur: s => (s.avg >= 90 ? s.gradeCount : Math.min(s.gradeCount, 2)) },
+  { frame: 'rainbow', title: 'الأسطورة', desc: '3000 XP', goal: 3000, cur: s => s.xp },
+];
+
+export const effectiveFrame = (user, isTop) => (user?.role === 'admin' ? 'admin' : isTop ? 'champion' : user?.equippedFrame || 'basic');

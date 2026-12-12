@@ -54,5 +54,5 @@ const colors = ['violet', 'blue', 'pink', 'teal', 'orange'];
 export async function fetchRanking() {
   const { data, error } = await supabase.rpc('leaderboard');
   if (error) return [];
-  return data.map((r, i) => ({ rank: i + 1, name: r.student_name, score: `${Number(r.avg).toFixed(1)}%`, points: Number(r.approved_count), avatar: (r.student_name || '?').trim()[0].toUpperCase(), color: colors[i % colors.length] }));
+  return data.map((r, i) => ({ id: r.student_id, frame: r.equipped_frame || 'basic', rank: i + 1, name: r.student_name, score: `${Number(r.avg).toFixed(1)}%`, points: Number(r.approved_count), avatar: (r.student_name || '?').trim()[0].toUpperCase(), color: colors[i % colors.length] }));
 }
