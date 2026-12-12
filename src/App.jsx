@@ -6,6 +6,7 @@ import { nav } from './data/students';
 import { approvedOf, achievementsFrom, same } from './derive';
 import { FramedAvatar } from './components/FramedAvatar';
 import { effectiveFrame } from './frames';
+import { FrameUnlockModal } from './components/FrameUnlockModal';
 import { fetchRequests, submitRequest, reviewRequest, fetchGrades, fetchRanking } from './db';
 import { Stat, PanelTitle, Achievement } from './components/common';
 import { StudentDashboard } from './pages/StudentDashboard';
@@ -45,7 +46,7 @@ export function App() {
   }, [authUser?.id, authUser?.role]);
   useEffect(() => {
     let alive = true;
-    const apply = async (session) => { const u = session?.user ? await loadProfile(session.user) : null; if (alive) { setAuthUser(u); setAuthReady(true); } };
+    const apply = async (session) => { let u = session?.user ? await loadProfile(session.user) : null; if (u?.suspended) { try { sessionStorage.setItem('nis-suspended', '1'); } catch { /* ignore */ } await signOutAccount(); u = null; } if (alive) { setAuthUser(u); setAuthReady(true); } };
     supabase.auth.getSession().then(({ data }) => apply(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { setTimeout(() => apply(session), 0); });
     return () => { alive = false; sub.subscription.unsubscribe(); };
@@ -61,6 +62,7 @@ export function App() {
   const [bonusXp, setBonusXp] = useState(0);
   const [challengeCount, setChallengeCount] = useState(0);
   const [ownedFrames, setOwnedFrames] = useState([]);
+  const [newFrames, setNewFrames] = useState([]);
   const isStaff = authUser?.role === 'admin' || authUser?.role === 'moderator';
   const readKey = `nis-honors-read-v1-${authUser?.id || 'x'}`;
   useEffect(() => {
@@ -94,7 +96,13 @@ export function App() {
     setChallengeCount((cc || []).length);
     await supabase.rpc('claim_mission_frames');
     const { data: fr } = await supabase.from('user_frames').select('frame_id').eq('user_id', authUser.id);
-    setOwnedFrames((fr || []).map(r => r.frame_id));
+    const ids = (fr || []).map(r => r.frame_id);
+    setOwnedFrames(ids);
+    try {
+      const key = `nis-seen-frames-${authUser.id}`; const raw = localStorage.getItem(key);
+      if (raw === null) localStorage.setItem(key, JSON.stringify(ids));
+      else { const seen = JSON.parse(raw); const fresh = ids.filter(i => i !== 'basic' && !seen.includes(i)); if (fresh.length) { setNewFrames(cur => [...new Set([...cur, ...fresh])]); localStorage.setItem(key, JSON.stringify([...seen, ...fresh])); } }
+    } catch { /* ignore */ }
   };
   reloadRef.current = reloadAll;
   useEffect(() => { reloadAll(); }, [authUser?.id, active]);
@@ -168,6 +176,7 @@ export function App() {
       </main>
     </div>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={visibleNav} onGo={select}/>
+    {newFrames.length > 0 && authUser.role === 'student' && <FrameUnlockModal frames={newFrames} label={(authUser.name || 'N').trim()[0].toUpperCase()} onEquip={async id => { await equipFrame(id); setNewFrames(cur => cur.slice(1)); }} onClose={() => setNewFrames(cur => cur.slice(1))}/>}
     <nav className="bottom-nav" aria-label="تنقل سريع">{visibleNav.slice(0, 4).map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={20}/><span>{label==='الإدارة'?'التحكم':label}</span></button>)}<button className={menuOpen?'selected':''} onClick={()=>setMenuOpen(o=>!o)}><Menu size={20}/><span>المزيد</span></button></nav>
     <footer className="dev-credit"><span>© 2026 NIS HONORS</span><span className="dev-credit-name">تطوير <b>Mohamed</b> <i>✦</i></span></footer>
   </div>;

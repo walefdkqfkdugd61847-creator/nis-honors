@@ -6,7 +6,7 @@ const fail = error => ({ error: error ? 'تعذر تنفيذ العملية. ت�
 
 const mapRequest = r => ({
   id: r.id, student: r.student_name || '', studentEmail: r.student_email || '', achievement: r.title, category: r.category,
-  details: r.details, submitted: fmt(r.created_at), status: r.status, decisionNote: r.review_note || '', reviewedAt: fmt(r.reviewed_at),
+  details: r.details, submitted: fmt(r.created_at), status: r.status, certCode: r.cert_code || '', decisionNote: r.review_note || '', reviewedAt: fmt(r.reviewed_at),
 });
 export async function fetchRequests() {
   const { data, error } = await supabase.from('achievement_requests').select('*').order('created_at', { ascending: false }).limit(500);

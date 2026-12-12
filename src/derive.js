@@ -14,7 +14,7 @@ export const achievementsFrom = approved => approved.map((item, i) => {
 });
 
 export const certificatesFrom = approved => approved.map((item, i) => ({
-  id: `NIS-${new Date().getFullYear()}-${String(approved.length - i).padStart(3, '0')}`,
+  id: item.certCode || `NIS-${new Date().getFullYear()}-${String(approved.length - i).padStart(3, '0')}`, verifiable: !!item.certCode,
   title: 'شهادة تقدير', course: item.achievement, recipient: item.student,
   date: item.reviewedAt || item.submitted || '', distinction: item.category,
 }));
