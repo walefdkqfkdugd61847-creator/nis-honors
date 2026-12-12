@@ -1,3 +1,4 @@
+import { FramedAvatar } from '../components/FramedAvatar';
 import React, { useState } from 'react';
 import { Crown, Medal, Search, ShieldCheck, Star, Trophy } from 'lucide-react';
 
@@ -12,7 +13,7 @@ export function HallOfFamePage({ ranking = [] }) {
     <section className="hall-podium" aria-label="أفضل ثلاثة طلاب">
       {leaders.map((student, index) => <article className={`hall-leader place-${student.rank}`} key={student.rank}>
         <span className="hall-medal">{student.rank === 1 ? <Crown size={23}/> : <Medal size={22}/>}</span>
-        <div className={`hall-avatar avatar-${student.color}`}>{student.avatar}</div>
+        <FramedAvatar frame={student.rank === 1 ? 'champion' : student.frame} size={64} label={student.avatar}/>
         <b>{student.name}</b><strong>{student.score}</strong><small>{student.points} نقاط إنجاز</small>
         <div className="hall-podium-base"><span>{student.rank === 1 ? 'المركز الأول' : student.rank === 2 ? 'المركز الثاني' : 'المركز الثالث'}</span><b>{student.rank}</b></div>
       </article>)}
@@ -21,7 +22,7 @@ export function HallOfFamePage({ ranking = [] }) {
       <div className="panel-title"><div><Trophy size={22}/><h2>ترتيب الطلاب</h2></div><span className="hall-demo-label">حسب متوسط الدرجات</span></div>
       <div className="hall-tools"><span>الترتيب حسب الدرجة والنقاط</span><label className="achievement-search"><Search size={15}/><input value={term} onChange={e => setTerm(e.target.value)} placeholder="ابحث عن طالب"/></label></div>
       <div className="hall-table-head"><span>المركز</span><span>الطالب</span><span>الدرجة</span><span>النقاط</span></div>
-      {shown.length ? shown.map(student => <div className="hall-ranking-row" key={student.rank}><b className={`hall-rank-number rank-${student.rank}`}>{student.rank <= 3 ? <Medal size={19}/> : `#${student.rank}`}</b><div className="hall-student"><span className={`avatar avatar-${student.color}`}>{student.avatar}</span><b>{student.name}</b>{student.you && <small>أنت هنا</small>}</div><strong>{student.score}</strong><span className="hall-points">{student.points} <Star size={13} fill="currentColor"/></span></div>) : <div className="achievement-no-results">لا توجد نتائج مطابقة لبحثك.</div>}
+      {shown.length ? shown.map(student => <div className="hall-ranking-row" key={student.rank}><b className={`hall-rank-number rank-${student.rank}`}>{student.rank <= 3 ? <Medal size={19}/> : `#${student.rank}`}</b><div className="hall-student"><FramedAvatar frame={student.rank === 1 ? 'champion' : student.frame} size={34} label={student.avatar}/><b>{student.name}</b>{student.you && <small>أنت هنا</small>}</div><strong>{student.score}</strong><span className="hall-points">{student.points} <Star size={13} fill="currentColor"/></span></div>) : <div className="achievement-no-results">لا توجد نتائج مطابقة لبحثك.</div>}
     </section>
     <div className="achievement-demo-note"><ShieldCheck size={15}/> الترتيب محسوب من متوسط درجات كل طالب في سجل الدرجات، والنقاط = عدد الإنجازات المعتمدة.</div>
   </div>;

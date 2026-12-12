@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Settings } from 'lucide-react';
 import { supabase } from '../supabase';
+import { GRANTABLE } from '../frames';
 
 const blankQuestion = () => ({ q: '', options: ['', '', '', ''], answer: 0 });
 const SETUP_HINT = 'تعذر الحفظ. تأكد أنك شغّلت ملف supabase/exams.sql وأن حسابك مدير.';
@@ -11,6 +12,8 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
   const [subject, setSubject] = useState('');
   const [duration, setDuration] = useState('10');
   const [level, setLevel] = useState('متوسط');
+  const [prizeFrame, setPrizeFrame] = useState('');
+  const [prizeMin, setPrizeMin] = useState('90');
   const [questions, setQuestions] = useState([blankQuestion()]);
   const [msg, setMsg] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
@@ -51,7 +54,7 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
       cleaned.push({ q: q.q.trim(), options: opts, answer: Number(q.answer) });
     }
     setBusy(true);
-    const { error } = await supabase.from('exams').insert({ title: title.trim(), subject, duration: `${mins} دقائق`, level, questions: cleaned, created_by: userId });
+    const { error } = await supabase.from('exams').insert({ title: title.trim(), subject, duration: `${mins} دقائق`, level, questions: cleaned, created_by: userId, prize_frame: prizeFrame || null, prize_min: Math.min(100, Math.max(1, Number(prizeMin) || 90)) });
     setBusy(false);
     if (error) return say('error', SETUP_HINT);
     setTitle(''); setQuestions([blankQuestion()]); say('ok', 'تمت إضافة الاختبار وسيظهر للطلاب فورًا.'); onChanged();
@@ -80,6 +83,8 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
         <label>المادة<select value={subject} onChange={e => setSubject(e.target.value)}><option value="">اختر المادة</option>{subjects.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select></label>
         <label>المدة (دقائق)<input type="number" min="1" max="300" value={duration} onChange={e => setDuration(e.target.value)}/></label>
         <label>المستوى<select value={level} onChange={e => setLevel(e.target.value)}><option>مبتدئ</option><option>متوسط</option><option>متقدم</option></select></label>
+        <label>جائزة البرواز<select value={prizeFrame} onChange={e => setPrizeFrame(e.target.value)}><option value="">بدون جائزة</option>{GRANTABLE.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+        {prizeFrame && <label>أقل نسبة للحصول عليه (%)<input type="number" min="1" max="100" value={prizeMin} onChange={e => setPrizeMin(e.target.value)}/></label>}
       </div>
       {questions.map((q, i) => <fieldset className="exam-admin-question" key={i}>
         <legend>السؤال {i + 1}</legend>
