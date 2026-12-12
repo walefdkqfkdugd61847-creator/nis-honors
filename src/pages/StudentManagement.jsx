@@ -1,45 +1,48 @@
 import React, { useEffect, useState } from 'react';
-import { Search, ShieldCheck, Users } from 'lucide-react';
-import { students } from '../data/students';
+import { Search, ShieldCheck, Users, Wand2 } from 'lucide-react';
+import { supabase } from '../supabase';
+
+const ERR = 'تعذر تنفيذ العملية. تأكد من تشغيل supabase/v10.sql وأن حسابك مدير.';
 
 export function StudentManagement() {
-  const starter = [
-    { id: 'st-001', name: 'Mohamed', email: 'mohamed@nis.local', code: 'NIS-001', active: true },
-    { id: 'st-002', name: 'Ahmed', email: 'student@nis.local', code: 'NIS-002', active: true },
-    { id: 'st-003', name: 'Sara Mohamed', email: 'sara@nis.local', code: 'NIS-003', active: true },
-    { id: 'st-004', name: 'Omar Ali', email: 'omar@nis.local', code: 'NIS-004', active: false },
-  ];
-  const [students, setStudents] = useState(() => {
-    try { const saved = localStorage.getItem('nis-honors-student-directory-v1'); if (saved) { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; } }
-    catch (error) { console.warn('تعذر قراءة دليل الطلاب:', error); }
-    return starter;
-  });
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
+  const [rows, setRows] = useState([]);
   const [term, setTerm] = useState('');
   const [message, setMessage] = useState('');
-  useEffect(() => { try { localStorage.setItem('nis-honors-student-directory-v1', JSON.stringify(students)); } catch (error) { console.warn('تعذر حفظ دليل الطلاب:', error); } }, [students]);
-  const addStudent = event => {
-    event.preventDefault();
-    if (name.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email.trim()) || code.trim().length < 3) { setMessage('راجع الاسم والبريد الإلكتروني وكود الطالب.'); return; }
-    if (students.some(item => item.email.toLowerCase() === email.trim().toLowerCase() || item.code.toLowerCase() === code.trim().toLowerCase())) { setMessage('البريد الإلكتروني أو كود الطالب مسجل بالفعل.'); return; }
-    setStudents(current => [{ id: `st-${Date.now()}`, name: name.trim(), email: email.trim(), code: code.trim(), active: true }, ...current]);
-    setName(''); setEmail(''); setCode(''); setMessage('تمت إضافة الطالب إلى الدليل المحلي.');
+  const [loading, setLoading] = useState(true);
+  const load = async () => {
+    const { data, error } = await supabase.from('profiles').select('id, full_name, email, student_code, active').eq('role', 'student').order('created_at');
+    if (error) setMessage(ERR); else setRows(data);
+    setLoading(false);
   };
-  const shown = students.filter(item => `${item.name} ${item.email} ${item.code}`.toLowerCase().includes(term.toLowerCase()));
-  const toggleStatus = id => setStudents(current => current.map(item => item.id === id ? { ...item, active: !item.active } : item));
+  useEffect(() => { load(); const on = () => load(); window.addEventListener('nis-live', on); return () => window.removeEventListener('nis-live', on); }, []);
+  const saveCode = async (row, value) => {
+    const code = value.trim().toUpperCase() || null;
+    if (code === (row.student_code || null)) return;
+    const { error } = await supabase.from('profiles').update({ student_code: code }).eq('id', row.id);
+    setMessage(error ? (error.code === '23505' ? 'هذا الكود مستخدم لطالب آخر.' : ERR) : 'تم حفظ الكود.'); load();
+  };
+  const toggle = async row => {
+    if (row.active && !window.confirm(`إيقاف حساب «${row.full_name}»؟ لن يستطيع الدخول للمنصة حتى تعيد تفعيله.`)) return;
+    const { error } = await supabase.from('profiles').update({ active: !row.active }).eq('id', row.id);
+    setMessage(error ? ERR : (row.active ? 'تم إيقاف الحساب.' : 'تم تفعيل الحساب.')); load();
+  };
+  const assign = async () => {
+    const { data, error } = await supabase.rpc('assign_student_codes');
+    setMessage(error ? ERR : `تم توليد ${data} كود جديد.`); load();
+  };
+  const shown = rows.filter(r => `${r.full_name} ${r.email || ''} ${r.student_code || ''}`.toLowerCase().includes(term.toLowerCase()));
   return <section className="panel student-management-panel">
-    <div className="panel-title"><div><Users size={21}/><h2>إدارة دليل الطلاب</h2></div><span className="grades-count">{students.length} طالب</span></div>
-    <form className="student-add-form" onSubmit={addStudent}>
-      <label>اسم الطالب<input value={name} onChange={e => setName(e.target.value)} placeholder="الاسم بالكامل" required/></label>
-      <label>البريد الإلكتروني<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="student@nis.local" required/></label>
-      <label>كود الطالب<input value={code} onChange={e => setCode(e.target.value)} placeholder="NIS-005" required/></label>
-      <button type="submit">إضافة طالب <Users size={15}/></button>
-    </form>
+    <div className="panel-title"><div><Users size={21}/><h2>دليل الطلاب</h2></div><span className="grades-count">{rows.length} طالب</span></div>
+    <div className="exam-admin-actions"><button type="button" onClick={assign}><Wand2 size={15}/> توليد أكواد للطلاب بدون كود</button></div>
     {message && <p className="student-management-message" role="status">{message}</p>}
     <label className="student-directory-search"><Search size={15}/><input value={term} onChange={e => setTerm(e.target.value)} placeholder="ابحث بالاسم أو البريد أو الكود"/></label>
-    <div className="student-directory-list">{shown.map(item => <article className="student-directory-row" key={item.id}><div className="student-directory-avatar">{item.name.slice(0,1).toUpperCase()}</div><div className="student-directory-info"><b>{item.name}</b><span>{item.email} · {item.code}</span></div><span className={`student-directory-status ${item.active ? 'active' : 'inactive'}`}>{item.active ? 'نشط' : 'موقوف'}</span><button type="button" onClick={() => toggleStatus(item.id)}>{item.active ? 'إيقاف' : 'تفعيل'}</button></article>)}{!shown.length && <div className="grades-empty">لا توجد نتائج مطابقة.</div>}</div>
-    <div className="achievement-demo-note"><ShieldCheck size={15}/> دليل الطلاب تجريبي ومحلي. تغيير الحالة لا يعطّل تسجيل الدخول الفعلي؛ إدارة الحسابات الحقيقية تتطلب نظام مصادقة وقاعدة بيانات.</div>
+    <div className="student-directory-list">{shown.map(item => <article className="student-directory-row" key={item.id}>
+      <div className="student-directory-avatar">{(item.full_name || '?').slice(0, 1).toUpperCase()}</div>
+      <div className="student-directory-info"><b>{item.full_name}</b><span>{item.email || '—'}</span></div>
+      <input className="student-code-input" defaultValue={item.student_code || ''} placeholder="الكود" aria-label={`كود ${item.full_name}`} onBlur={e => saveCode(item, e.target.value)} dir="ltr"/>
+      <span className={`student-directory-status ${item.active ? 'active' : 'inactive'}`}>{item.active ? 'نشط' : 'موقوف'}</span>
+      <button type="button" onClick={() => toggle(item)}>{item.active ? 'إيقاف' : 'تفعيل'}</button></article>)}
+      {!loading && !shown.length && <div className="grades-empty">لا يوجد طلاب مسجلون بعد. يسجّل الطلاب حساباتهم بأنفسهم من شاشة الدخول.</div>}</div>
+    <div className="achievement-demo-note"><ShieldCheck size={15}/> الطالب الموقوف لا يستطيع قراءة أو إضافة بياناته (الإنجازات والدرجات والتحديات)، ويُسجَّل خروجه عند فتح الموقع.</div>
   </section>;
 }

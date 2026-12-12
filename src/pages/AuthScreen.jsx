@@ -9,6 +9,7 @@ export function AuthScreen({ onLogin }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [suspended] = useState(() => { try { const v = sessionStorage.getItem('nis-suspended') === '1'; sessionStorage.removeItem('nis-suspended'); return v; } catch { return false; } });
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault(); setError(''); setNotice('');
@@ -30,6 +31,7 @@ export function AuthScreen({ onLogin }) {
       <form onSubmit={submit} className="auth-form">{mode==='register' && <label>الاسم بالكامل<input value={name} onChange={e=>setName(e.target.value)} placeholder="اكتب اسمك" autoComplete="name"/></label>}
         <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" required/></label>
         <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode==='login'?'current-password':'new-password'} required/></label>
+        {suspended && <div className="auth-error">تم إيقاف حسابك من الإدارة. تواصل مع مدير المنصة.</div>}
         {error && <div className="auth-error">{error}</div>}
         {notice && <div className="auth-error" style={{color:"#6ee7b7",borderColor:"rgba(110,231,183,.4)"}}>{notice}</div>}
         <button className="auth-submit" type="submit">{mode==='login'?'دخول إلى المنصة':'إنشاء حساب طالب'} <ChevronLeft size={17}/></button>
