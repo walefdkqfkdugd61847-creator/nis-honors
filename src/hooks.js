@@ -11,7 +11,12 @@ export function useRows(table, orderCol = 'created_at', ascending = false, selec
     const { data, error } = await supabase.from(table).select(select).order(orderCol, { ascending }).limit(500);
     setFailed(!!error); setRows(error ? [] : data); setLoading(false);
   };
-  useEffect(() => { reload(); }, []);
+  useEffect(() => {
+    reload();
+    const on = () => reload();
+    window.addEventListener('nis-live', on);
+    return () => window.removeEventListener('nis-live', on);
+  }, []);
   return { rows, loading, failed, reload };
 }
 export async function insertRow(table, row) {

@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { loadProfile, signOutAccount } from './auth';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronDown, ChevronLeft, Crown, FileBadge, GraduationCap, Medal, Menu, Search, Settings, ShieldCheck, Sparkles, Star, Trophy, Users, X, ArrowUpRight, LogOut, UserRound, ClipboardCheck, Gem } from 'lucide-react';
 import { nav } from './data/students';
 import { approvedOf, achievementsFrom, same } from './derive';
@@ -13,6 +13,8 @@ import { CalendarPage } from './pages/CalendarPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { LibraryPage } from './pages/LibraryPage';
 import { ChallengesPage } from './pages/ChallengesPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { CommandPalette } from './components/CommandPalette';
 import { SettingsPage } from './pages/SettingsPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { GradesPage } from './pages/GradesPage';
@@ -67,6 +69,22 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('menu-open'); };
   }, [menuOpen]);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const reloadRef = useRef(null);
+  useEffect(() => {
+    const onKey = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    if (!authUser) return;
+    let timer;
+    const channel = supabase.channel('nis-live').on('postgres_changes', { event: '*', schema: 'public' }, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { reloadRef.current?.(); window.dispatchEvent(new Event('nis-live')); }, 700);
+    }).subscribe();
+    return () => { clearTimeout(timer); supabase.removeChannel(channel); };
+  }, [authUser?.id]);
   const reloadAll = async () => {
     if (!authUser) return;
     const [reqs, grs, rk] = await Promise.all([fetchRequests(), fetchGrades(authUser), fetchRanking()]);
@@ -78,6 +96,7 @@ export function App() {
     const { data: fr } = await supabase.from('user_frames').select('frame_id').eq('user_id', authUser.id);
     setOwnedFrames((fr || []).map(r => r.frame_id));
   };
+  reloadRef.current = reloadAll;
   useEffect(() => { reloadAll(); }, [authUser?.id, active]);
   useEffect(() => {
     try { const v = JSON.parse(localStorage.getItem(readKey) || '[]'); setReadIds(Array.isArray(v) ? v : []); } catch { setReadIds([]); }
@@ -116,13 +135,13 @@ export function App() {
   if (!authReady) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',color:'#cbd5e1'}}>جارٍ التحميل…</div>;
   if (!authUser) return <AuthScreen onLogin={setAuthUser}/>;
   const canReview = authUser.role === 'admin' || authUser.role === 'moderator';
-  const visibleNav = canReview ? nav.filter(item => item.label !== 'تقديم إنجاز' && item.label !== 'طلباتي') : nav.filter(item => item.label !== 'الإدارة');
+  const visibleNav = canReview ? nav.filter(item => item.label !== 'تقديم إنجاز' && item.label !== 'طلباتي') : nav.filter(item => item.label !== 'الإدارة' && item.label !== 'التحليلات');
   return <div className="app-shell">
     <header className="topbar">
       <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="القائمة">{menuOpen ? <X/> : <Menu/>}</button>
       <div className="brand"><div className="brand-mark"><GraduationCap/><span>✦</span></div><div><div className="brand-name">NIS <b>HONORS</b></div><div className="brand-sub">STUDENT ACHIEVEMENT PLATFORM</div></div></div>
       <nav className="top-nav">{visibleNav.map(({label,icon:Icon}) => <button key={label} className={`nav-pill ${active===label?'active':''}`} onClick={()=>select(label)}><Icon size={17}/><span>{label}</span></button>)}</nav>
-      <div className="top-actions"><button className="icon-btn notification" onClick={()=>select('الإشعارات')} aria-label="الإشعارات"><Bell size={19}/>{unreadCount > 0 && <i>{unreadCount}</i>}</button><button className="user-mini" onClick={()=>select('ملفي الشخصي')}><span className="avatar avatar-violet">{(authUser.name || 'M').slice(0,1).toUpperCase()}</span><ChevronDown size={14}/></button></div>
+      <div className="top-actions"><button className="icon-btn" onClick={() => setPaletteOpen(true)} aria-label="بحث سريع"><Search size={19}/></button><button className="icon-btn notification" onClick={()=>select('الإشعارات')} aria-label="الإشعارات"><Bell size={19}/>{unreadCount > 0 && <i>{unreadCount}</i>}</button><button className="user-mini" onClick={()=>select('ملفي الشخصي')}><span className="avatar avatar-violet">{(authUser.name || 'M').slice(0,1).toUpperCase()}</span><ChevronDown size={14}/></button></div>
     </header>
     <div className="layout">
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true"/>}
@@ -133,7 +152,7 @@ export function App() {
         <button className="logout" onClick={signOut}><LogOut size={17}/> تسجيل الخروج</button><div className="side-footer"><GraduationCap size={25}/><span>ACHIEVE · COMPETE · EXCEL</span></div>
       </aside>
       <main className="main-content">
-        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
+        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
         <section className="hero"><div className="hero-stars">✦　·　✧　　　✦　　·　✧</div><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR JOURNEY TO EXCELLENCE</span><h1>NIS <em>HONORS</em></h1><div className="hero-motto">ACHIEVE <i>•</i> COMPETE <i>•</i> BE THE BEST</div><p>معًا نحو التميز والنجاح</p></div><div className="hero-trophy"><div className="trophy-glow"/><Trophy size={112} strokeWidth={1.2}/><div className="trophy-laurel">❧</div></div><div className="hero-bottom">A NEW CHAPTER OF ACHIEVEMENT <span>✦</span></div></section>
         <section className="stats-grid">
           <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>
@@ -148,6 +167,7 @@ export function App() {
         </>}
       </main>
     </div>
+    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={visibleNav} onGo={select}/>
     <nav className="bottom-nav" aria-label="تنقل سريع">{visibleNav.slice(0, 4).map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={20}/><span>{label==='الإدارة'?'التحكم':label}</span></button>)}<button className={menuOpen?'selected':''} onClick={()=>setMenuOpen(o=>!o)}><Menu size={20}/><span>المزيد</span></button></nav>
     <footer className="dev-credit"><span>© 2026 NIS HONORS</span><span className="dev-credit-name">تطوير <b>Mohamed</b> <i>✦</i></span></footer>
   </div>;
