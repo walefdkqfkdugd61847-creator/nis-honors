@@ -31,7 +31,7 @@ export function ExamsPage({ user }) {
   const [loadNote, setLoadNote] = useState('');
   const loadCatalog = async () => {
     const [ex, sub] = await Promise.all([
-      supabase.from('exams').select('id,title,subject,duration,level,questions').order('created_at', { ascending: true }),
+      supabase.rpc('list_exams'),
       supabase.from('subjects').select('id,name').order('name'),
     ]);
     if (ex.error) { setLoadNote('تعذر تحميل الاختبارات من القاعدة؛ تُعرض الاختبارات التجريبية.'); return; }
@@ -43,25 +43,36 @@ export function ExamsPage({ user }) {
   const [answers, setAnswers] = useState({});
   const [finished, setFinished] = useState(false);
   const [prize, setPrize] = useState(null);
+  const [finalScore, setFinalScore] = useState(0);
+  const [sending, setSending] = useState(false);
   const [results, setResults] = useState(() => {
     try { const saved = JSON.parse(localStorage.getItem('nis-honors-exam-results-v1') || '[]'); return Array.isArray(saved) ? saved : []; }
     catch { return []; }
   });
   const startExam = exam => { setPrize(null); setSelectedExam(exam); setQuestionIndex(0); setAnswers({}); setFinished(false); };
-  const finishExam = () => {
-    const score = selectedExam.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
-    const result = { id: `${selectedExam.id}-${Date.now()}`, title: selectedExam.title, score, total: selectedExam.questions.length, date: new Date().toLocaleDateString('ar-EG') };
+  const finishExam = async () => {
+    if (sending) return;
+    const total = selectedExam.questions.length;
+    const isDb = typeof selectedExam.id === 'string' && /^[0-9a-f-]{36}$/i.test(selectedExam.id);
+    let score;
+    if (isDb) {
+      setSending(true);
+      const { data, error } = await supabase.rpc('submit_exam_result', { p_exam: selectedExam.id, p_answers: selectedExam.questions.map((_, i) => (answers[i] ?? -1)) });
+      setSending(false);
+      if (error || !data) { window.alert('تعذر إرسال الاختبار. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.'); return; }
+      score = data.score; if (data.prize) setPrize(data.prize);
+    } else {
+      score = selectedExam.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
+    }
+    setFinalScore(score);
+    const result = { id: `${selectedExam.id}-${Date.now()}`, title: selectedExam.title, score, total, date: new Date().toLocaleDateString('ar-EG') };
     const next = [result, ...results].slice(0, 20);
     setResults(next);
     try { localStorage.setItem('nis-honors-exam-results-v1', JSON.stringify(next)); } catch (error) { console.warn('تعذر حفظ نتيجة الاختبار:', error); }
     setFinished(true);
-    if (typeof selectedExam.id === 'string' && /^[0-9a-f-]{36}$/i.test(selectedExam.id)) {
-      supabase.rpc('submit_exam_result', { p_exam: selectedExam.id, p_answers: selectedExam.questions.map((_, i) => (answers[i] ?? -1)) })
-        .then(({ data }) => { if (data?.prize) setPrize(data.prize); });
-    }
   };
   if (selectedExam && finished) {
-    const score = selectedExam.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
+    const score = finalScore;
     return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><Award size={13}/> EXAM RESULT</span><h1>نتيجة الاختبار</h1><p>{selectedExam.title}</p></div><div className="achievements-heading-icon"><Trophy size={36}/></div></div><section className="panel exam-result-panel"><div className="exam-score-ring"><strong>{Math.round(score / selectedExam.questions.length * 100)}%</strong><span>نتيجتك</span></div><h2>{score === selectedExam.questions.length ? 'ممتاز! إجابات كلها صحيحة' : score > 0 ? 'أحسنت، استمر في التقدم' : 'بداية جيدة، حاول مرة أخرى'}</h2><p>أجبت إجابة صحيحة عن {score} من {selectedExam.questions.length} أسئلة.</p>{prize && <div className="prize-banner"><FramedAvatar frame={prize} size={56} label="★"/><span>مبروك! حصلت على برواز «{frameName(prize)}» 🎉<br/><small>فعّله من ملفك الشخصي</small></span></div>}<div className="exam-result-actions"><button onClick={() => startExam(selectedExam)}>إعادة الاختبار</button><button className="exam-secondary" onClick={() => setSelectedExam(null)}>العودة للاختبارات</button></div></section></div>;
   }
   if (selectedExam) {
