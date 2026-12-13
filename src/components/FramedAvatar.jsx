@@ -1,15 +1,19 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FrameArt } from './frameArt';
 
-const crowned = new Set(['royal', 'champion', 'admin']);
-const rising = new Set(['fire', 'ocean', 'phoenix']);
-const idx = [0, 1, 2, 3, 4, 5];
-
+// Animations only run while the avatar is on screen (keeps phones smooth).
 export function FramedAvatar({ frame = 'basic', size = 64, label = '?' }) {
-  return <span className={`frame frame-${frame}`} style={{ '--s': `${size}px` }} aria-hidden="true">
-    <span className="frame-fx"/><span className="frame-rays"/>
-    <span className="frame-ring"/><span className="frame-ring2"/>
+  const ref = useRef(null);
+  const [live, setLive] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => setLive(e.isIntersecting), { rootMargin: '80px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <span ref={ref} className={`frame frame-${frame}`} data-live={live ? '1' : '0'} style={{ '--s': `${size}px` }} aria-hidden="true">
+    <FrameArt id={frame}/>
     <span className="frame-core">{label}</span>
-    <span className={`frame-sparks ${rising.has(frame) ? 'sparks-rise' : ''}`}>{idx.map(i => <i key={i} style={{ '--i': i }}/>)}</span>
-    {crowned.has(frame) && <span className="frame-crown">♛</span>}
   </span>;
 }
