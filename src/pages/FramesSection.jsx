@@ -4,7 +4,7 @@ import { FramedAvatar } from '../components/FramedAvatar';
 import { FRAMES, MISSIONS } from '../frames';
 
 export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, onEquip }) {
-  const has = id => id === 'basic' || owned.includes(id);
+  const has = id => isAdmin || id === 'basic' || owned.includes(id);
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(null);
   const goalOf = m => Math.round(Math.min(m.goal, m.cur(stats)) / m.goal * 100);
@@ -12,15 +12,15 @@ export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, o
   const equip = async id => { setBusy(id); await onEquip(id); setBusy(''); };
   return <>
     <section className="panel frames-panel">
-      <div className="panel-title"><div><Sparkles size={21}/><h2>براويز الصورة</h2></div><span className="profile-section-note">{owned.length + 1} / {FRAMES.length - 2} مفتوحة</span></div>
-      {isAdmin && <div className="achievement-demo-note">حسابك يستخدم برواز «مدير المنصة» تلقائيًا.</div>}
+      <div className="panel-title"><div><Sparkles size={21}/><h2>براويز الصورة</h2></div><span className="profile-section-note">{isAdmin ? FRAMES.length : owned.length + 1} / {FRAMES.length} مفتوحة</span></div>
+      {isAdmin && <div className="achievement-demo-note">كل البراويز مفتوحة لحسابك كمدير للمنصة. اختر أي برواز وفعّله (الافتراضي: «مدير المنصة»).</div>}
       {isTop && !isAdmin && <div className="achievement-demo-note">أنت صاحب المركز الأول! برواز «بطل المنصة» مفعّل مؤقتًا.</div>}
       {nextMission && <div className="next-frame"><FramedAvatar frame={nextMission.frame} size={44} label={label}/><div><b>برواز قادم: {FRAMES.find(f => f.id === nextMission.frame)?.name}</b><small>{nextMission.desc} · {Math.min(nextMission.goal, nextMission.cur(stats))}/{nextMission.goal}</small></div></div>}
-      <div className="frame-grid">{FRAMES.map(f => { const open = has(f.id) || (f.id === 'champion' && isTop) || (f.id === 'admin' && isAdmin);
+      <div className="frame-grid">{FRAMES.map(f => { const open = has(f.id) || (f.id === 'champion' && isTop);
         return <div className={`frame-card ${open ? '' : 'locked'} ${equipped === f.id ? 'on' : ''}`} key={f.id} onClick={() => setPreview({ ...f, open })}>
           <FramedAvatar frame={f.id} size={58} label={label}/>
           <b>{f.name}</b><small className={`rarity r-${f.rarity}`}>{f.rarity}</small>
-          {open ? (f.special ? <span className="frame-state">تلقائي</span> : equipped === f.id ? <span className="frame-state on"><CheckCircle2 size={13}/> مفعّل</span> : <button disabled={busy === f.id || isAdmin || isTop} onClick={e => { e.stopPropagation(); equip(f.id); }}>تفعيل</button>)
+          {open ? (f.special && !isAdmin ? <span className="frame-state">تلقائي</span> : equipped === f.id ? <span className="frame-state on"><CheckCircle2 size={13}/> مفعّل</span> : <button disabled={busy === f.id || (isTop && !isAdmin)} onClick={e => { e.stopPropagation(); equip(f.id); }}>تفعيل</button>)
             : <span className="frame-state"><Lock size={12}/> {f.how}</span>}
         </div>; })}</div>
     </section>
@@ -35,7 +35,7 @@ export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, o
     {preview && <div className="frame-overlay" onClick={() => setPreview(null)} role="dialog" aria-modal="true"><div className="frame-modal" onClick={e => e.stopPropagation()}>
       <FramedAvatar frame={preview.id} size={130} label={label}/><h2>{preview.name}</h2><span className={`rarity r-${preview.rarity}`}>{preview.rarity}</span>
       <p>{preview.open ? 'مفتوح لك.' : preview.how}</p>
-      <div className="row">{preview.open && !preview.special && equipped !== preview.id && !isAdmin && !isTop && <button onClick={async () => { await equip(preview.id); setPreview(null); }}>تفعيل البرواز</button>}<button className="ghost" onClick={() => setPreview(null)}>إغلاق</button></div>
+      <div className="row">{preview.open && (isAdmin || !preview.special) && equipped !== preview.id && (isAdmin || !isTop) && <button onClick={async () => { await equip(preview.id); setPreview(null); }}>تفعيل البرواز</button>}<button className="ghost" onClick={() => setPreview(null)}>إغلاق</button></div>
     </div></div>}
   </>;
 }
