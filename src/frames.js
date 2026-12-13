@@ -36,4 +36,4 @@ export const MISSIONS = [
   { frame: 'phoenix', title: 'انبعاث العنقاء', desc: '5000 XP و10 إنجازات', goal: 5000, cur: s => (s.achievements >= 10 ? s.xp : Math.min(s.xp, 4999)) },
 ];
 
-export const effectiveFrame = (user, isTop) => (user?.role === 'admin' ? 'admin' : isTop ? 'champion' : user?.equippedFrame || 'basic');
+export const effectiveFrame = (user, isTop) => (user?.role === 'admin' ? (user.equippedFrame && user.equippedFrame !== 'basic' ? user.equippedFrame : 'admin') : isTop ? 'champion' : user?.equippedFrame || 'basic');
