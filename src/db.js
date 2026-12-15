@@ -6,7 +6,7 @@ const fail = error => ({ error: error ? 'تعذر تنفيذ العملية. ت�
 
 const mapRequest = r => ({
   id: r.id, student: r.student_name || '', studentEmail: r.student_email || '', achievement: r.title, category: r.category,
-  details: r.details, submitted: fmt(r.created_at), status: r.status, certCode: r.cert_code || '', decisionNote: r.review_note || '', reviewedAt: fmt(r.reviewed_at),
+  details: r.details, submitted: fmt(r.created_at), status: r.status, certCode: r.cert_code || '', attachmentPath: r.attachment_path || '', attachmentName: r.attachment_name || '', decisionNote: r.review_note || '', reviewedAt: fmt(r.reviewed_at),
 });
 export async function fetchRequests() {
   const { data, error } = await supabase.from('achievement_requests').select('*').order('created_at', { ascending: false }).limit(500);
@@ -16,6 +16,7 @@ export async function submitRequest(user, item) {
   const { error } = await supabase.from('achievement_requests').insert({
     student_id: user.id, student_name: user.name, student_email: user.email,
     title: item.achievement, category: item.category, details: item.details,
+    attachment_path: item.attachmentPath || null, attachment_name: item.attachmentName || null,
   });
   return fail(error);
 }

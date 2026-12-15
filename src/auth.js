@@ -11,13 +11,14 @@ const arabicError = (message = '') => {
 };
 
 export async function loadProfile(authUser) {
-  const { data } = await supabase.from('profiles').select('full_name, role, equipped_frame, active').eq('id', authUser.id).maybeSingle();
+  const { data } = await supabase.from('profiles').select('full_name, role, equipped_frame, active, equipped_title').eq('id', authUser.id).maybeSingle();
   return {
     id: authUser.id,
     email: authUser.email,
     name: data?.full_name || authUser.user_metadata?.full_name || authUser.email.split('@')[0],
     role: data?.role || 'student',
     equippedFrame: data?.equipped_frame || 'basic',
+    title: data?.equipped_title || '',
     suspended: data?.active === false && (data?.role || 'student') === 'student',
   };
 }

@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { loadProfile, signOutAccount } from './auth';
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, ChevronLeft, Crown, FileBadge, GraduationCap, Medal, Menu, Search, Settings, ShieldCheck, Sparkles, Star, Trophy, Users, X, ArrowUpRight, LogOut, UserRound, ClipboardCheck, Gem } from 'lucide-react';
+import { Bell, ChevronDown, ChevronLeft, Crown, FileBadge, GraduationCap, Medal, Menu, Search, Settings, ShieldCheck, Sparkles, Star, Trophy, Users, X, ArrowUpRight, LogOut, UserRound, ClipboardCheck, Gem, Coins } from 'lucide-react';
 import { nav } from './data/students';
 import { approvedOf, achievementsFrom, same } from './derive';
 import { FramedAvatar } from './components/FramedAvatar';
@@ -16,6 +16,10 @@ import { LibraryPage } from './pages/LibraryPage';
 import { ChallengesPage } from './pages/ChallengesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { CommandPalette } from './components/CommandPalette';
+import { ShopPage } from './pages/ShopPage';
+import { MessagesPage } from './pages/MessagesPage';
+import { ContestsPage } from './pages/ContestsPage';
+import { getWallet, unreadMessages } from './api';
 import { SettingsPage } from './pages/SettingsPage';
 import { ExamsPage } from './pages/ExamsPage';
 import { GradesPage } from './pages/GradesPage';
@@ -63,6 +67,8 @@ export function App() {
   const [challengeCount, setChallengeCount] = useState(0);
   const [ownedFrames, setOwnedFrames] = useState([]);
   const [newFrames, setNewFrames] = useState([]);
+  const [wallet, setWallet] = useState(null);
+  const [unreadMsgs, setUnreadMsgs] = useState(0);
   const isStaff = authUser?.role === 'admin' || authUser?.role === 'moderator';
   const readKey = `nis-honors-read-v1-${authUser?.id || 'x'}`;
   useEffect(() => {
@@ -93,6 +99,8 @@ export function App() {
     setRequests(reqs); setGrades(grs); setRankingRaw(rk);
     const { data: cc } = await supabase.from('challenge_completions').select('challenges(xp)').eq('student_id', authUser.id).eq('status', 'approved');
     setBonusXp((cc || []).reduce((sum, r) => sum + (r.challenges?.xp || 0), 0));
+    const [w, um] = await Promise.all([getWallet(), unreadMessages()]);
+    setWallet(w); setUnreadMsgs(um);
     setChallengeCount((cc || []).length);
     await supabase.rpc('claim_mission_frames');
     const { data: fr } = await supabase.from('user_frames').select('frame_id').eq('user_id', authUser.id);
@@ -149,18 +157,18 @@ export function App() {
       <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="القائمة">{menuOpen ? <X/> : <Menu/>}</button>
       <div className="brand"><div className="brand-mark"><GraduationCap/><span>✦</span></div><div><div className="brand-name">NIS <b>HONORS</b></div><div className="brand-sub">STUDENT ACHIEVEMENT PLATFORM</div></div></div>
       <nav className="top-nav">{visibleNav.map(({label,icon:Icon}) => <button key={label} className={`nav-pill ${active===label?'active':''}`} onClick={()=>select(label)}><Icon size={17}/><span>{label}</span></button>)}</nav>
-      <div className="top-actions"><button className="icon-btn" onClick={() => setPaletteOpen(true)} aria-label="بحث سريع"><Search size={19}/></button><button className="icon-btn notification" onClick={()=>select('الإشعارات')} aria-label="الإشعارات"><Bell size={19}/>{unreadCount > 0 && <i>{unreadCount}</i>}</button><button className="user-mini" onClick={()=>select('ملفي الشخصي')}><span className="avatar avatar-violet">{(authUser.name || 'M').slice(0,1).toUpperCase()}</span><ChevronDown size={14}/></button></div>
+      <div className="top-actions"><button className="coin-chip" onClick={() => select('المتجر')} aria-label="المتجر والعملات"><Coins size={15}/> {authUser.role === 'admin' ? '∞' : (wallet?.balance ?? 0)}{wallet && !wallet.checked_today && <i className="dot"/>}</button><button className="icon-btn" onClick={() => setPaletteOpen(true)} aria-label="بحث سريع"><Search size={19}/></button><button className="icon-btn notification" onClick={()=>select('الإشعارات')} aria-label="الإشعارات"><Bell size={19}/>{unreadCount > 0 && <i>{unreadCount}</i>}</button><button className="user-mini" onClick={()=>select('ملفي الشخصي')}><span className="avatar avatar-violet">{(authUser.name || 'M').slice(0,1).toUpperCase()}</span><ChevronDown size={14}/></button></div>
     </header>
     <div className="layout">
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true"/>}
       <aside className={`sidebar ${menuOpen?'show':''}`} aria-label="القائمة الرئيسية">
         <button type="button" className="sidebar-close" onClick={() => setMenuOpen(false)} aria-label="إغلاق القائمة"><X size={18}/></button>
-        <div className="profile-card"><div className="profile-frame-wrap"><FramedAvatar frame={myFrame} size={84} label={(authUser.name||"N").trim()[0].toUpperCase()}/></div><h3>{authUser.name} {authUser.role === 'admin' && <Crown size={15} className="gold-icon"/>}</h3><p>{authUser.role === 'admin' ? 'مدير المنصة' : authUser.role === 'moderator' ? 'مشرف مراجعة' : 'NIS Student'}</p></div>
-        <div className="side-links">{visibleNav.map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={19}/><span>{label==='الإدارة'?'لوحة التحكم':label}</span>{active===label&&<ChevronLeft size={15}/>}</button>)}<button onClick={()=>select('ملفي الشخصي')}><UserRound size={19}/><span>ملفي الشخصي</span></button><button onClick={()=>select('الإعدادات')}><Settings size={19}/><span>الإعدادات</span></button></div>
+        <div className="profile-card"><div className="profile-frame-wrap"><FramedAvatar frame={myFrame} size={84} label={(authUser.name||"N").trim()[0].toUpperCase()}/></div><h3>{authUser.name} {authUser.role === 'admin' && <Crown size={15} className="gold-icon"/>}</h3><p>{authUser.role === 'admin' ? 'مدير المنصة' : authUser.role === 'moderator' ? 'مشرف مراجعة' : 'NIS Student'}</p>{authUser.title && <span className="user-title">{authUser.title}</span>}</div>
+        <div className="side-links">{visibleNav.map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={19}/><span>{label==='الإدارة'?'لوحة التحكم':label}</span>{label==='الرسائل'&&unreadMsgs>0&&<i className="nav-badge">{unreadMsgs}</i>}{active===label&&<ChevronLeft size={15}/>}</button>)}<button onClick={()=>select('ملفي الشخصي')}><UserRound size={19}/><span>ملفي الشخصي</span></button><button onClick={()=>select('الإعدادات')}><Settings size={19}/><span>الإعدادات</span></button></div>
         <button className="logout" onClick={signOut}><LogOut size={17}/> تسجيل الخروج</button><div className="side-footer"><GraduationCap size={25}/><span>ACHIEVE · COMPETE · EXCEL</span></div>
       </aside>
       <main className="main-content">
-        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
+        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
         <section className="hero"><div className="hero-stars">✦　·　✧　　　✦　　·　✧</div><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR JOURNEY TO EXCELLENCE</span><h1>NIS <em>HONORS</em></h1><div className="hero-motto">ACHIEVE <i>•</i> COMPETE <i>•</i> BE THE BEST</div><p>معًا نحو التميز والنجاح</p></div><div className="hero-trophy"><div className="trophy-glow"/><Trophy size={112} strokeWidth={1.2}/><div className="trophy-laurel">❧</div></div><div className="hero-bottom">A NEW CHAPTER OF ACHIEVEMENT <span>✦</span></div></section>
         <section className="stats-grid">
           <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>
@@ -176,7 +184,7 @@ export function App() {
       </main>
     </div>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={visibleNav} onGo={select}/>
-    {newFrames.length > 0 && authUser.role === 'student' && <FrameUnlockModal frames={newFrames} label={(authUser.name || 'N').trim()[0].toUpperCase()} onEquip={async id => { await equipFrame(id); setNewFrames(cur => cur.slice(1)); }} onClose={() => setNewFrames(cur => cur.slice(1))}/>}
+    {newFrames.length > 0 && authUser.role === 'student' && <FrameUnlockModal frames={newFrames} label={(authUser.name || 'N').trim()[0].toUpperCase()} onEquip={async id => { await equipFrame(id); }} onClose={() => setNewFrames(cur => cur.slice(1))}/>}
     <nav className="bottom-nav" aria-label="تنقل سريع">{visibleNav.slice(0, 4).map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={20}/><span>{label==='الإدارة'?'التحكم':label}</span></button>)}<button className={menuOpen?'selected':''} onClick={()=>setMenuOpen(o=>!o)}><Menu size={20}/><span>المزيد</span></button></nav>
     <footer className="dev-credit"><span>© 2026 NIS HONORS</span><span className="dev-credit-name">تطوير <b>Mohamed</b> <i>✦</i></span></footer>
   </div>;

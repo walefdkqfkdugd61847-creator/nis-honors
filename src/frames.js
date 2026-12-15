@@ -14,6 +14,10 @@ export const FRAMES = [
   { id: 'shadow', name: 'الظل', rarity: 'ملحمي', how: 'سجّل 8 درجات أو أكثر' },
   { id: 'diamond', name: 'الألماس', rarity: 'ملحمي', how: 'اجمع 2000 XP' },
   { id: 'phoenix', name: 'العنقاء', rarity: 'أسطوري', how: '5000 XP و10 إنجازات معتمدة' },
+  { id: 'cyber', name: 'السايبر', rarity: 'ملحمي', how: 'اشتره من المتجر', shop: true },
+  { id: 'storm', name: 'العاصفة', rarity: 'ملحمي', how: 'اشتره من المتجر', shop: true },
+  { id: 'dragon', name: 'التنين', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
+  { id: 'void', name: 'الفراغ', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
   { id: 'champion', name: 'بطل المنصة', rarity: 'خاص', how: 'يظهر تلقائيًا لصاحب المركز الأول', special: true },
   { id: 'admin', name: 'مدير المنصة', rarity: 'خاص', how: 'مخصص لمدير المنصة', special: true },
 ];
