@@ -17,3 +17,14 @@ export function FramedAvatar({ frame = 'basic', size = 64, label = '?' }) {
     <span className="frame-core">{label}</span>
   </span>;
 }
+
+export function Tilt({ children, max = 16 }) {
+  const [t, setT] = useState({ x: 0, y: 0 });
+  const move = e => { const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width - 0.5; const py = (e.clientY - r.top) / r.height - 0.5; setT({ x: py * -max, y: px * max }); };
+  return <div className="tilt" onPointerMove={move} onPointerLeave={() => setT({ x: 0, y: 0 })} style={{ transform: `perspective(520px) rotateX(${t.x}deg) rotateY(${t.y}deg)` }}>{children}</div>;
+}
+
+export function Burst({ show }) {
+  if (!show) return null;
+  return <span className="burst" aria-hidden="true">{Array.from({ length: 20 }, (_, i) => <i key={i} style={{ '--a': `${i * 18}deg`, '--d': `${0.55 + (i % 4) * 0.12}s`, '--c': ['#fde047', '#f472b6', '#22d3ee', '#fff'][i % 4] }}/>)}</span>;
+}

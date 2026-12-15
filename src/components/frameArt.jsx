@@ -11,6 +11,10 @@ const wave = (r, amp, k) => { let d = ''; for (let i = 0; i <= 140; i++) { const
 const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dl = (i, step = 0.15) => ({ animationDelay: `${(-i * step).toFixed(2)}s` });
 
+const circlePath = r => `M${100 - r},100 a${r},${r} 0 1,1 ${2 * r},0 a${r},${r} 0 1,1 ${-2 * r},0`;
+const Orbs = ({ r = 76, n = 2, dur = 5, color = '#fff', size = 4.2 }) => (reduced ? null : <>{R(n, i => <g key={i}>{[0, 1, 2, 3].map(t => <circle key={t} r={Math.max(1, size - t * 0.9)} fill={color} opacity={1 - t * 0.24}><animateMotion dur={`${dur}s`} begin={`${-((i * dur) / n) - t * 0.07}s`} repeatCount="indefinite" path={circlePath(r)}/></circle>)}</g>)}</>);
+const Shock = ({ c = '#fff', r = 66, w = 2 }) => <>{[0, 1].map(k => <circle key={k} className="a-shock" style={{ animationDelay: `${-k * 1.4}s` }} cx="100" cy="100" r={r} fill="none" stroke={c} strokeWidth={w}/>)}</>;
+const Suck = ({ n = 8, c = '#c4b5fd', dur = 3.6 }) => (reduced ? null : <>{R(n, i => { const [x, y] = pol(94, i * (360 / n) + 7); return <circle key={i} r="2.2" fill={c}><animateMotion dur={`${dur + (i % 3) * 0.5}s`} begin={`${-i * 0.5}s`} repeatCount="indefinite" path={`M${x.toFixed(1)},${y.toFixed(1)} L100,100`}/><animate attributeName="opacity" values="0;1;0" dur={`${dur + (i % 3) * 0.5}s`} begin={`${-i * 0.5}s`} repeatCount="indefinite"/></circle>; })}</>);
 const FLAME = 'M100,36 C91,27 94,17 100,4 C106,17 109,27 100,36Z';
 const BOLT = 'M100,36 L93,21 L101,21 L94,5 L109,24 L101,24 L107,36Z';
 const CROWN = 'M70,40 L74,16 L87,29 L100,8 L113,29 L126,16 L130,40Z';
@@ -55,7 +59,7 @@ function art(id, u) {
       {[[26, 6.5, '#c4b5fd', '#38bdf8'], [-26, 8, '#f9a8d4', '#fde047']].map(([rot, dur, c, pc], k) => <g key={k} transform={`rotate(${rot} 100 100)`}>
         <ellipse cx="100" cy="100" rx="86" ry="30" fill="none" stroke={c} strokeWidth="1.8" strokeDasharray="4 5" opacity="1"/>
         <circle cx="14" cy="100" r="7" fill={pc} stroke="#fff" strokeWidth="1.2"><Motion dur={`${dur}s`} path="M14,100 a86,30 0 1,0 172,0 a86,30 0 1,0 -172,0"/></circle></g>)}
-      {R(9, i => { const [x, y] = pol(78 + (i % 3) * 5, i * 40 + 12); return <Sparkle key={i} x={x} y={y} s={3.6} i={i}/>; })}</>];
+      {R(9, i => { const [x, y] = pol(78 + (i % 3) * 5, i * 40 + 12); return <Sparkle key={i} x={x} y={y} s={3.6} i={i}/>; })}<Orbs r={90} n={2} dur={9} color="#c4b5fd" size={3.4}/></>];
     case 'royal': return [gold, <>
       <circle cx="100" cy="100" r="65" fill="none" stroke={g} strokeWidth="4"/><circle cx="100" cy="100" r="72" fill="none" stroke="#f4c65d88" strokeWidth="1.2"/>
       {R(8, i => { const [x, y] = pol(69, i * 45 + 22); return <circle key={i} cx={x} cy={y} r="3.4" fill={['#ef4444', '#38bdf8'][i % 2]} stroke="#fff6" strokeWidth=".8"/>; })}
@@ -89,20 +93,49 @@ function art(id, u) {
       <polygon className="a-spin" style={{ '--t': '40s' }} points={spikes(14, 72, 92)} fill="#f9731633"/>
       <Wings fill={g} stroke="#7f1d1d" n={7}/>
       {R(3, i => <g key={i} transform={`translate(${(i - 1) * 16} ${i === 1 ? -4 : 2}) rotate(${(i - 1) * 18} 100 36)`}><path className="a-flame" style={dl(i, 0.2)} d={FLAME} fill={g}/></g>)}
-      <circle cx="100" cy="100" r="65" fill="none" stroke={g} strokeWidth="3.5"/>
+      <circle cx="100" cy="100" r="65" fill="none" stroke={g} strokeWidth="3.5"/><Shock c="#fb923c"/><Orbs r={80} n={2} dur={4} color="#fde047"/>
       {R(7, i => { const [x, y] = pol(72, 120 + i * 20); return <circle key={i} className="a-rise" style={dl(i, 0.4)} cx={x} cy={y} r="2.4" fill="#fde047"/>; })}</>];
     case 'champion': return [gold, <>
       <polygon className="a-spin" style={{ '--t': '26s' }} points={spikes(16, 70, 94)} fill="#ffd76b33"/>
       <Wings fill={g} stroke="#8a5a00" n={7}/>
       <circle cx="100" cy="100" r="65" fill="none" stroke={g} strokeWidth="4.5"/><circle cx="100" cy="100" r="72" fill="none" stroke="#fff3b0" strokeWidth="1.2" strokeDasharray="2 6" className="a-spin" style={{ '--t': '20s' }}/>
-      <Crown id={u}/>{R(6, i => { const [x, y] = pol(84, i * 60 + 30); return <Sparkle key={i} x={x} y={y} s={5} i={i} fill="#fff3b0"/>; })}</>];
+      <Shock c="#fff3b0"/><Orbs r={82} n={3} dur={5} color="#fff3b0"/><Crown id={u}/>{R(6, i => { const [x, y] = pol(84, i * 60 + 30); return <Sparkle key={i} x={x} y={y} s={5} i={i} fill="#fff3b0"/>; })}</>];
     case 'admin': return [<linearGradient id={`${u}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff3d6e"/><stop offset=".5" stopColor="#8b5cf6"/><stop offset="1" stopColor="#22d3ee"/></linearGradient>, <>
       <polygon className="a-spin" style={{ '--t': '18s' }} points={spikes(8, 66, 94)} fill={g} opacity=".28" stroke={g} strokeWidth="1.2" strokeLinejoin="round"/>
       <polygon className="a-spin a-rev" style={{ '--t': '24s' }} points={poly(8, 80)} fill="none" stroke="#22d3ee" strokeWidth="1.6" strokeDasharray="10 6"/>
       <Wings fill={g} stroke="#e9d5ff" n={6}/>
       <circle cx="100" cy="100" r="66" fill="none" stroke={g} strokeWidth="4.5"/>
       <g className="a-spin" style={{ '--t': '8s' }}>{R(4, i => <path key={i} d="M100,18 L106,26 L100,34 L94,26Z" transform={`rotate(${i * 90} 100 100)`} fill="#22d3ee" stroke="#fff" strokeWidth=".8"/>)}</g>
-      <Crown id={u} jewel="#ff3d6e"/></>];
+      <Shock c="#22d3ee"/><Shock c="#ff3d6e" r={72}/><Orbs r={86} n={3} dur={4.5} color="#22d3ee"/><Crown id={u} jewel="#ff3d6e"/></>];
+    case 'dragon': return [<><linearGradient id={`${u}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fca5a5"/><stop offset=".5" stopColor="#b91c1c"/><stop offset="1" stopColor="#450a0a"/></linearGradient><linearGradient id={`${u}f`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#dc2626"/><stop offset="1" stopColor="#fde047"/></linearGradient></>, <>
+      <polygon className="a-spin a-rev" style={{ '--t': '60s' }} points={spikes(16, 74, 88)} fill="#7f1d1d" stroke="#fca5a5" strokeWidth=".8"/>
+      <circle cx="100" cy="100" r="66" fill="none" stroke="#450a0a" strokeWidth="9"/>
+      {R(30, i => { const [x, y] = pol(66, i * 12); return <ellipse key={i} cx={x} cy={y} rx="8" ry="4.4" transform={`rotate(${i * 12} ${x} ${y})`} fill={g} stroke="#f4c65d" strokeWidth=".8"/>; })}
+      <g className="a-flap-h"><path d="M62,52 C42,48 30,30 36,8 C48,26 60,34 76,42Z" fill={g} stroke="#f4c65d" strokeWidth="1.2"/></g>
+      <g transform="translate(200 0) scale(-1 1)" className="a-flap-h"><path d="M62,52 C42,48 30,30 36,8 C48,26 60,34 76,42Z" fill={g} stroke="#f4c65d" strokeWidth="1.2"/></g>
+      {R(5, i => <g key={i} transform={`rotate(${150 + i * 15} 100 100) translate(100 36) scale(.8) translate(-100 -36)`}><path className="a-flame" style={dl(i, 0.17)} d={FLAME} fill={`url(#${u}f)`}/></g>)}
+      <Shock c="#ef4444"/><Orbs r={84} n={2} dur={5} color="#fbbf24"/>
+      {R(6, i => { const [x, y] = pol(72, 130 + i * 20); return <circle key={i} className="a-rise" style={dl(i, 0.45)} cx={x} cy={y} r="2.2" fill="#fde047"/>; })}</>];
+    case 'cyber': return [null, <>
+      {R(60, i => { const major = i % 5 === 0; const [x1, y1] = pol(70, i * 6), [x2, y2] = pol(major ? 79 : 75, i * 6); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#22d3ee" strokeWidth={major ? 2 : 1} opacity={major ? 0.9 : 0.45}/>; })}
+      <circle className="a-spin" style={{ '--t': '8s' }} cx="100" cy="100" r="66" fill="none" stroke="#22d3ee" strokeWidth="2.6" strokeDasharray="70 36" strokeLinecap="round"/>
+      <circle className="a-spin a-rev" style={{ '--t': '12s' }} cx="100" cy="100" r="84" fill="none" stroke="#4ade80" strokeWidth="2" strokeDasharray="26 90" strokeLinecap="round"/>
+      <path className="a-spin" style={{ '--t': '3s' }} d={`M${pol(88, 0)[0]},${pol(88, 0)[1]} A88,88 0 0 1 ${pol(88, 40)[0]},${pol(88, 40)[1]}`} fill="none" stroke="#a7f3d0" strokeWidth="4" strokeLinecap="round"/>
+      {[[16, 34, 16, 16, 34, 16], [184, 34, 184, 16, 166, 16], [16, 166, 16, 184, 34, 184], [184, 166, 184, 184, 166, 184]].map((c, i) => <path key={i} className="a-pulse" d={`M${c[0]},${c[1]} L${c[2]},${c[3]} L${c[4]},${c[5]}`} fill="none" stroke="#22d3ee" strokeWidth="3" strokeLinecap="round"/>)}
+      {R(5, i => <rect key={i} className={`a-flick a-f${i % 3}`} x={20 + i * 34} y={12 + (i % 2) * 176} width="14" height="3" fill={i % 2 ? '#f472b6' : '#22d3ee'}/>)}
+      <Shock c="#22d3ee"/></>];
+    case 'storm': return [<linearGradient id={`${u}g`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e2e8f0"/><stop offset="1" stopColor="#64748b"/></linearGradient>, <>
+      <circle className="a-spin" style={{ '--t': '9s' }} cx="100" cy="100" r="68" fill="none" stroke="#93c5fd" strokeWidth="2" strokeDasharray="40 22 10 22" strokeLinecap="round"/>
+      <circle className="a-spin a-rev" style={{ '--t': '14s' }} cx="100" cy="100" r="78" fill="none" stroke="#60a5fa" strokeWidth="1.4" strokeDasharray="22 40" strokeLinecap="round"/>
+      {R(16, i => { const [x, y] = pol(70, 100 + i * 10); return <line key={i} className="a-rain" style={dl(i, 0.17)} x1={x} y1={y} x2={x - 1.5} y2={y + 11} stroke="#bfdbfe" strokeWidth="1.8" strokeLinecap="round"/>; })}
+      <g className="a-sway"><circle cx="66" cy="30" r="13" fill={g}/><circle cx="84" cy="22" r="18" fill={g}/><circle cx="110" cy="23" r="17" fill={g}/><circle cx="130" cy="31" r="12" fill={g}/><rect x="60" y="28" width="76" height="16" rx="8" fill={g}/></g>
+      {[[38, 0], [-46, 1], [84, 2]].map(([a, k]) => <g key={a} transform={`rotate(${a} 100 100)`}><path className={`a-flick a-f${k}`} d={BOLT} fill="#fde047" stroke="#fff" strokeWidth="1" strokeLinejoin="round"/></g>)}
+      <Shock c="#93c5fd"/></>];
+    case 'void': return [<linearGradient id={`${u}g`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#f97316"/><stop offset=".5" stopColor="#c084fc"/><stop offset="1" stopColor="#6366f1"/></linearGradient>, <>
+      <g className="a-spin a-rev" style={{ '--t': '14s' }}>{R(4, k => <path key={k} d={R(26, i => { const t = i / 25; const [x, y] = pol(66 + 26 * t, k * 90 + t * 110); return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; }).join('')} fill="none" stroke={g} strokeWidth={3.4 - k * 0.3} strokeLinecap="round" opacity=".85"/>)}</g>
+      <g transform="rotate(-18 100 100)"><ellipse cx="100" cy="100" rx="92" ry="24" fill="none" stroke="#a855f7" strokeWidth="9" opacity=".25" style={{ filter: 'blur(3px)' }}/><ellipse className="a-dash" cx="100" cy="100" rx="92" ry="24" fill="none" stroke={g} strokeWidth="4" strokeDasharray="70 22 20 22"/><ellipse className="a-dash a-dash-r" cx="100" cy="100" rx="84" ry="19" fill="none" stroke="#fde68a" strokeWidth="1.6" strokeDasharray="6 12" opacity=".8"/></g>
+      <circle cx="100" cy="100" r="64" fill="none" stroke="#000" strokeWidth="9"/><circle className="a-pulse" cx="100" cy="100" r="67" fill="none" stroke="#c084fc" strokeWidth="2.4"/>
+      <Suck/><Shock c="#a855f7"/></>];
     default: return [null, null];
   }
 }
