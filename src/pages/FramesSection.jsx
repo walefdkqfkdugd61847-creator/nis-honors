@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Lock, CheckCircle2, Sparkles } from 'lucide-react';
-import { FramedAvatar } from '../components/FramedAvatar';
+import { FramedAvatar, Tilt, Burst } from '../components/FramedAvatar';
 import { FRAMES, MISSIONS } from '../frames';
 
 export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, onEquip }) {
   const has = id => isAdmin || id === 'basic' || owned.includes(id);
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(null);
+  const [burst, setBurst] = useState(false);
   const goalOf = m => Math.round(Math.min(m.goal, m.cur(stats)) / m.goal * 100);
   const nextMission = MISSIONS.filter(m => !has(m.frame) && goalOf(m) < 100).sort((a, b) => goalOf(b) - goalOf(a))[0];
   const equip = async id => { setBusy(id); await onEquip(id); setBusy(''); };
@@ -33,9 +34,9 @@ export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, o
       <p className="mission-note">البراويز تُفتح تلقائيًا عند اكتمال المهمة، وقد تظهر بعد تحديث الصفحة. ويمكن للمدير منح براويز إضافية عبر اختبارات الجوائز.</p>
     </section>
     {preview && <div className="frame-overlay" onClick={() => setPreview(null)} role="dialog" aria-modal="true"><div className="frame-modal" onClick={e => e.stopPropagation()}>
-      <FramedAvatar frame={preview.id} size={130} label={label}/><h2>{preview.name}</h2><span className={`rarity r-${preview.rarity}`}>{preview.rarity}</span>
+      <div className="burst-wrap"><Tilt><FramedAvatar frame={preview.id} size={130} label={label}/></Tilt><Burst show={burst}/></div><h2>{preview.name}</h2><span className={`rarity r-${preview.rarity}`}>{preview.rarity}</span>
       <p>{preview.open ? 'مفتوح لك.' : preview.how}</p>
-      <div className="row">{preview.open && (isAdmin || !preview.special) && equipped !== preview.id && (isAdmin || !isTop) && <button onClick={async () => { await equip(preview.id); setPreview(null); }}>تفعيل البرواز</button>}<button className="ghost" onClick={() => setPreview(null)}>إغلاق</button></div>
+      <div className="row">{preview.open && (isAdmin || !preview.special) && equipped !== preview.id && (isAdmin || !isTop) && <button onClick={async () => { setBurst(true); await equip(preview.id); setTimeout(() => { setBurst(false); setPreview(null); }, 900); }}>تفعيل البرواز</button>}<button className="ghost" onClick={() => setPreview(null)}>إغلاق</button></div>
     </div></div>}
   </>;
 }

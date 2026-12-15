@@ -17,7 +17,7 @@ export function StudentProfile({ user, approved = [], grades = [], bonusXp = 0, 
     <section className="student-profile-hero">
       <div className="student-profile-orbit">✦</div>
       <div className="frame-wrap-hero"><FramedAvatar frame={frame} size={104} label={initials || 'N'}/></div>
-      <div className="student-profile-identity"><span className="eyebrow"><GraduationCap size={13}/> STUDENT IDENTITY</span><h1>{displayName}</h1><p>{isAdmin ? 'مدير المنصة · حساب تجريبي' : 'طالب · NIS Honors Community'}</p><div className="profile-chips"><span><ShieldCheck size={13}/> حساب تجريبي</span><span><CalendarDays size={13}/> عضو منذ ديسمبر 2026</span></div></div>
+      <div className="student-profile-identity"><span className="eyebrow"><GraduationCap size={13}/> STUDENT IDENTITY</span><h1>{displayName}</h1><p>{isAdmin ? 'مدير المنصة' : 'طالب · NIS Honors Community'}</p><div className="profile-chips"><span><ShieldCheck size={13}/> حساب موثّق</span><span><CalendarDays size={13}/> عضو منذ ديسمبر 2026</span></div></div>
       <div className="profile-level-badge"><Gem size={26}/><b>{lv.level}</b><span>LEVEL</span></div>
     </section>
     <section className="profile-xp-panel"><div className="profile-xp-heading"><div><span>المستوى الحالي</span><b>المستوى {lv.level}</b></div><div className="profile-xp-value"><strong>{lv.inLevel}</strong><small> / {lv.per} XP</small></div></div><div className="profile-xp-track"><i style={{width: `${lv.pct}%`}}/></div><div className="profile-xp-foot"><span>{lv.per - lv.inLevel} XP للوصول للمستوى التالي</span><span>{lv.pct}%</span></div></section>

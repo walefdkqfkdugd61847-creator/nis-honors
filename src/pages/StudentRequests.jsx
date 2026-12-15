@@ -25,6 +25,6 @@ export function StudentRequests({ user, pending, reviewed }) {
         <h3>{item.achievement}</h3><p>{item.details || 'لا توجد تفاصيل إضافية.'}</p>{item.decisionNote && <div className="student-decision-note"><b>ملاحظة المراجع:</b> {item.decisionNote}</div>}<small>{item.reviewedAt ? `تاريخ المراجعة: ${item.reviewedAt}` : item.submitted || 'تاريخ الإرسال غير متاح'}</small>
       </article>)}</div> : <div className="student-requests-empty"><ClipboardList size={28}/><b>لسه مفيش طلبات</b><span>لما تقدم إنجاز جديد، هتقدر تتابع حالته من هنا.</span></div>}
     </section>
-    <div className="achievement-demo-note"><ShieldCheck size={15}/> الحالات المعروضة مرتبطة بسجل المراجعة المحلي على هذا الجهاز، وليست تحديثات من خادم مركزي.</div>
+    <div className="achievement-demo-note"><ShieldCheck size={15}/> حالات طلباتك تأتي مباشرة من قاعدة المنصة وتتحدث تلقائيًا.</div>
   </div>;
 }
