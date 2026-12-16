@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Send, Trash2 } from 'lucide-react';
-import { fetchComments, addComment, deleteComment } from '../api';
+import { X, Send, Trash2, Flag } from 'lucide-react';
+import { fetchComments, addComment, deleteComment, reportItem } from '../api';
 
 export function CommentsModal({ requestId, title, user, onClose, onChanged }) {
   const [list, setList] = useState([]);
@@ -11,7 +11,7 @@ export function CommentsModal({ requestId, title, user, onClose, onChanged }) {
   const send = async e => {
     e.preventDefault(); if (!text.trim()) return;
     const r = await addComment(requestId, user, text);
-    if (r.error) { setErr('تعذر النشر. تأكد من تشغيل supabase/v12.sql.'); return; }
+    if (r.error) { setErr('تعذر النشر. ربما وصلت للحد الأقصى للتعليقات في الساعة، أو لم تُشغَّل ملفات SQL.'); return; }
     setErr(''); setText(''); load(); onChanged?.();
   };
   return <div className="frame-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label="التعليقات">
@@ -19,7 +19,8 @@ export function CommentsModal({ requestId, title, user, onClose, onChanged }) {
       <button className="certificate-modal-close" onClick={onClose} aria-label="إغلاق"><X size={18}/></button>
       <h2>تعليقات: {title}</h2>
       <div className="comments-list">{list.map(c => <div key={c.id} className="comment"><b>{c.author_name}</b><p>{c.body}</p><small>{new Date(c.created_at).toLocaleDateString('ar-EG')}</small>
-        {(c.author_id === user.id || user.role === 'admin') && <button aria-label="حذف التعليق" onClick={async () => { if (await deleteComment(c.id)) { load(); onChanged?.(); } }}><Trash2 size={13}/></button>}</div>)}
+        {c.author_id !== user.id && <button className="report-btn" aria-label="إبلاغ" title="إبلاغ عن تعليق مسيء" onClick={async () => { const r = window.prompt('سبب البلاغ؟'); if (r && r.trim()) setErr((await reportItem('comment', c.id, r.trim().slice(0, 300))) ? 'تم إرسال البلاغ للإدارة.' : 'تعذر الإبلاغ (ربما أبلغت عنه سابقًا).'); }}><Flag size={13}/></button>}
+        {(c.author_id === user.id || user.role === 'admin' || user.role === 'moderator') && <button aria-label="حذف التعليق" onClick={async () => { if (await deleteComment(c.id)) { load(); onChanged?.(); } }}><Trash2 size={13}/></button>}</div>)}
         {!list.length && <p className="empty">كن أول من يهنئ صاحب الإنجاز.</p>}</div>
       {err && <div className="auth-error">{err}</div>}
       <form className="chat-form" onSubmit={send}><input value={text} maxLength={500} onChange={e => setText(e.target.value)} placeholder="اكتب تعليقًا أو تهنئة…"/><button type="submit" aria-label="نشر"><Send size={16}/></button></form>
