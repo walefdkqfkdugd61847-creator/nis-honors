@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
+import { GradeImport } from '../components/GradeImport';
 import { fetchGrades, fetchStudentList, addGrade as dbAddGrade, updateGrade as dbUpdateGrade, deleteGradeRow } from '../db';
 import { BookOpen, GraduationCap, Search, ShieldCheck, ClipboardCheck, CheckCircle2, FileText } from 'lucide-react';
 
@@ -83,6 +84,7 @@ export function GradesPage({ user }) {
   };
   return <div className="grades-page">
     <div className="achievements-heading"><div><span className="eyebrow"><GraduationCap size={13}/> ACADEMIC TRANSCRIPT</span><h1>السجل الأكاديمي والدرجات</h1><p>{isAdmin ? 'إدارة درجات الطلاب ومتابعة أدائهم الأكاديمي.' : 'تابع درجاتك ونتائجك في المواد الدراسية.'}</p></div><div className="achievements-heading-icon"><GraduationCap size={36}/></div></div>
+    {isAdmin && <GradeImport onDone={loadGrades}/>}
     <section className="grades-summary">
       <div><span>عدد المواد المعروضة</span><b>{mine.length}</b></div>
       <div><span>{isAdmin ? 'متوسط الدرجات المعروضة' : 'متوسط درجاتك'}</span><b>{average}{average !== '—' ? '%' : ''}</b></div>

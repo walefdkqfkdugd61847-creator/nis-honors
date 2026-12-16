@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Swords, Play, SkipForward, Square, Trash2, Timer, Trophy, Users } from 'lucide-react';
+import { supabase } from '../supabase';
 import { listContests, listExamsLite, createContest, contestState, contestJoin, contestAnswer, contestScores, contestAdmin, deleteContest } from '../api';
 
 const medal = ['🥇', '🥈', '🥉'];
@@ -12,6 +13,11 @@ function Room({ id, user, isAdmin, onBack }) {
   const refresh = async () => { const [s, sc] = await Promise.all([contestState(id), contestScores(id)]); setSt(s); setScores(sc); };
   useEffect(() => { refresh(); const t = setInterval(refresh, 1500); const on = () => refresh(); window.addEventListener('nis-live', on); return () => { clearInterval(t); window.removeEventListener('nis-live', on); }; }, [id]);
   useEffect(() => { setPicked(null); }, [st?.current_q]);
+  useEffect(() => {
+    if (!isAdmin || !st?.auto || st.status !== 'live' || st.seconds_left > 0) return undefined;
+    const t = setTimeout(() => contestAdmin('next', id), 4000);
+    return () => clearTimeout(t);
+  }, [isAdmin, st?.auto, st?.status, st?.current_q, st?.seconds_left === 0]);
   if (!st) return <div className="empty">جارٍ التحميل…</div>;
   const join = async () => { await contestJoin(id); refresh(); };
   const answer = async i => { if (st.answered || picked !== null || st.seconds_left <= 0) return; setPicked(i); const r = await contestAnswer(id, i); if (!r.ok) setMsg(r.error === 'late' ? 'انتهى الوقت.' : 'تعذر تسجيل الإجابة.'); refresh(); };
@@ -47,15 +53,15 @@ export function ContestsPage({ user }) {
   const [list, setList] = useState([]);
   const [exams, setExams] = useState([]);
   const [open, setOpen] = useState(null);
-  const [form, setForm] = useState({ title: '', examId: '', seconds: 20 });
+  const [form, setForm] = useState({ title: '', examId: '', seconds: 20, auto: false });
   const [msg, setMsg] = useState('');
   const load = async () => setList(await listContests());
   useEffect(() => { load(); if (isAdmin) listExamsLite().then(setExams); const on = () => load(); window.addEventListener('nis-live', on); return () => window.removeEventListener('nis-live', on); }, []);
   const create = async e => {
     e.preventDefault();
     if (form.title.trim().length < 3 || !form.examId) { setMsg('اكتب عنوانًا واختر اختبارًا.'); return; }
-    const ok = await createContest({ title: form.title.trim(), examId: form.examId, seconds: Number(form.seconds), userId: user.id });
-    setMsg(ok ? 'تم إنشاء المسابقة.' : 'تعذر الإنشاء. شغّل supabase/v12.sql.'); if (ok) { setForm({ title: '', examId: '', seconds: 20 }); load(); }
+    const ok = await createContest({ title: form.title.trim(), examId: form.examId, seconds: Number(form.seconds), userId: user.id, auto: form.auto });
+    setMsg(ok ? 'تم إنشاء المسابقة.' : 'تعذر الإنشاء. شغّل supabase/v12.sql.'); if (ok) { setForm({ title: '', examId: '', seconds: 20, auto: false }); load(); }
   };
   if (open) return <div className="exams-page section-page"><Room id={open} user={user} isAdmin={isAdmin} onBack={() => { setOpen(null); load(); }}/></div>;
   const label = { lobby: 'بانتظار البدء', live: 'مباشر الآن 🔴', ended: 'منتهية' };
@@ -64,7 +70,8 @@ export function ContestsPage({ user }) {
     {isAdmin && <form className="panel exam-admin" onSubmit={create}><div className="panel-title"><div><Swords size={20}/><h2>إنشاء مسابقة</h2></div></div>
       <div className="exam-admin-grid"><label>العنوان<input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}/></label>
         <label>الاختبار (مصدر الأسئلة)<select value={form.examId} onChange={e => setForm(f => ({ ...f, examId: e.target.value }))}><option value="">اختر</option>{exams.map(x => <option key={x.id} value={x.id}>{x.title} ({x.count})</option>)}</select></label>
-        <label>ثواني لكل سؤال<input type="number" min="5" max="120" value={form.seconds} onChange={e => setForm(f => ({ ...f, seconds: e.target.value }))}/></label></div>
+        <label>ثواني لكل سؤال<input type="number" min="5" max="120" value={form.seconds} onChange={e => setForm(f => ({ ...f, seconds: e.target.value }))}/></label>
+        <label>تقدّم تلقائي للأسئلة<input type="checkbox" checked={form.auto} onChange={e => setForm(f => ({ ...f, auto: e.target.checked }))} style={{ width: 22, minHeight: 22 }}/></label></div>
       {msg && <div className="achievement-demo-note">{msg}</div>}<div className="exam-admin-actions"><button type="submit">إنشاء</button></div></form>}
     <div className="section-list">{list.map(c => <article className="section-card" key={c.id}><span className="section-card-icon"><Swords size={21}/></span>
       <div><b>{c.title}</b><small>{label[c.status]} · {c.q_seconds}ث لكل سؤال</small></div>

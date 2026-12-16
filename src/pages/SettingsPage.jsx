@@ -11,6 +11,20 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
   const [pw2, setPw2] = useState('');
   const [pwMsg, setPwMsg] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState('');
+  const [delMsg, setDelMsg] = useState({ type: '', text: '' });
+  const exportData = async () => {
+    setBusy('exp'); const { data, error } = await supabase.rpc('export_my_data'); setBusy('');
+    if (error || !data) return setDelMsg({ type: 'error', text: 'تعذر تجهيز البيانات. تأكد من تشغيل supabase/v13.sql.' });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'nis-honors-my-data.json'; a.click(); URL.revokeObjectURL(url);
+  };
+  const deleteAccount = async () => {
+    const word = window.prompt('سيُحذف حسابك وكل بياناتك نهائيًا ولا يمكن التراجع. اكتب كلمة «حذف» للتأكيد:');
+    if (word?.trim() !== 'حذف') return;
+    setBusy('del'); const { data, error } = await supabase.rpc('delete_my_account'); setBusy('');
+    if (error) return setDelMsg({ type: 'error', text: error.message.includes('last_admin') ? 'لا يمكن حذف آخر مدير للمنصة. رقِّ مديرًا آخر أولًا.' : 'تعذر حذف الحساب.' });
+    if (data) { await supabase.auth.signOut(); window.location.assign('/'); }
+  };
 
   const saveName = async e => {
     e.preventDefault();
@@ -57,6 +71,13 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
         <div className="exam-admin-actions"><button type="submit" disabled={busy === 'pw'}>{busy === 'pw' ? 'جارٍ الحفظ…' : 'تغيير كلمة المرور'}</button></div>
       </form>
       {note(pwMsg)}
+    </section>
+
+    <section className="panel exam-admin">
+      <div className="panel-title"><div><ShieldCheck size={21}/><h2>بياناتي وخصوصيتي</h2></div></div>
+      <p className="auth-legal" style={{ textAlign: 'right' }}>يمكنك تنزيل نسخة من بياناتك، أو حذف حسابك نهائيًا مع كل بياناته. <a href="/#privacy">سياسة الخصوصية</a></p>
+      <div className="exam-admin-actions"><button type="button" className="exam-secondary" onClick={exportData} disabled={busy === 'exp'}>{busy === 'exp' ? 'جارٍ التجهيز…' : 'تنزيل بياناتي (JSON)'}</button><button type="button" className="danger-btn" onClick={deleteAccount} disabled={busy === 'del'}>حذف حسابي نهائيًا</button></div>
+      {note(delMsg)}
     </section>
 
     <section className="panel exam-admin">

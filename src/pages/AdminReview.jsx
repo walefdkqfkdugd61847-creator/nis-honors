@@ -1,4 +1,5 @@
 import { FileLink } from '../components/FileLink';
+import { AdminTools } from './AdminTools';
 import React from 'react';
 import { ShieldCheck, Clock3, ClipboardCheck, CheckCircle2, XCircle, ClipboardList } from 'lucide-react';
 import { StudentManagement } from './StudentManagement';
@@ -15,6 +16,7 @@ export function AdminReview({ items, reviewed, onReview, userRole }) {
       {reviewed.length ? <div className="reviewed-list">{reviewed.map(item => <div className="reviewed-row" key={item.id}><span>{item.student} — {item.achievement}{item.decisionNote && <small className="reviewed-note-detail">ملاحظة: {item.decisionNote}</small>}</span><b className={item.status === 'approved' ? 'approved-label' : 'rejected-label'}>{item.status === 'approved' ? 'تم الاعتماد' : 'مرفوض'}</b></div>)}</div> : <p className="reviewed-note">لم يتم اتخاذ أي قرارات بعد. قرارات المراجعة تُحفظ في القاعدة وتصل الطلاب فورًا.</p>}
     </section>
     {isAdmin && <StudentManagement />}
+    <AdminTools role={userRole}/>
     <div className="admin-disclaimer"><ShieldCheck size={15}/> لوحة الإدارة متصلة بقاعدة البيانات: الاعتماد والرفض وإدارة الطلاب تُحفظ فعليًا.</div>
   </div>;
 }

@@ -18,7 +18,7 @@ function Chat({ studentId, title, user, staff, onSent, onBack }) {
     setSending(true); setErr('');
     const r = await sendMessage({ studentId, user, body: text, fromStaff: staff });
     setSending(false);
-    if (r.error) { setErr('تعذر الإرسال. تأكد من تشغيل supabase/v12.sql.'); return; }
+    if (r.error) { setErr('تعذر الإرسال. ربما وصلت للحد الأقصى (30 رسالة/ساعة) أو حسابك غير مفعّل.'); return; }
     setText(''); load();
   };
   return <section className="chat">

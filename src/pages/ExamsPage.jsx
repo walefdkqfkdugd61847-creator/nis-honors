@@ -59,7 +59,7 @@ export function ExamsPage({ user }) {
       setSending(true);
       const { data, error } = await supabase.rpc('submit_exam_result', { p_exam: selectedExam.id, p_answers: selectedExam.questions.map((_, i) => (answers[i] ?? -1)) });
       setSending(false);
-      if (error || !data) { window.alert('تعذر إرسال الاختبار. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.'); return; }
+      if (error || !data) { window.alert(error?.message?.includes('attempt_limit') ? 'وصلت للحد الأقصى: 3 محاولات لكل اختبار خلال 24 ساعة. حاول لاحقًا.' : error?.message?.includes('suspended') ? 'حسابك غير مفعّل.' : 'تعذر إرسال الاختبار. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.'); return; }
       score = data.score; if (data.prize) setPrize(data.prize);
     } else {
       score = selectedExam.questions.reduce((sum, q, i) => sum + (answers[i] === q.answer ? 1 : 0), 0);
