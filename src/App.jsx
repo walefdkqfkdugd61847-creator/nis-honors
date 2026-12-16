@@ -16,6 +16,8 @@ import { LibraryPage } from './pages/LibraryPage';
 import { ChallengesPage } from './pages/ChallengesPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { CommandPalette } from './components/CommandPalette';
+import { ResetPasswordScreen } from './pages/ResetPasswordScreen';
+import { HelpPage } from './pages/HelpPage';
 import { ShopPage } from './pages/ShopPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { ContestsPage } from './pages/ContestsPage';
@@ -37,6 +39,7 @@ import { StudentProfile } from './pages/StudentProfile';
 export function App() {
   const [authUser, setAuthUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const [adminStats, setAdminStats] = useState({ students: null, exams: null });
   useEffect(() => {
     if (!authUser || (authUser.role !== 'admin' && authUser.role !== 'moderator')) return;
@@ -52,7 +55,7 @@ export function App() {
     let alive = true;
     const apply = async (session) => { let u = session?.user ? await loadProfile(session.user) : null; if (u?.suspended) { try { sessionStorage.setItem('nis-suspended', '1'); } catch { /* ignore */ } await signOutAccount(); u = null; } if (alive) { setAuthUser(u); setAuthReady(true); } };
     supabase.auth.getSession().then(({ data }) => apply(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { setTimeout(() => apply(session), 0); });
+    const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => { if (evt === 'PASSWORD_RECOVERY') setRecovery(true); setTimeout(() => apply(session), 0); });
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, []);
   const [active, setActive] = useState('الرئيسية');
@@ -149,6 +152,7 @@ export function App() {
   const markAllNotificationsRead = () => saveRead(notifications.map(n => n.id));
   const signOut = () => { signOutAccount(); setAuthUser(null); setActive('الرئيسية'); setMenuOpen(false); };
   if (!authReady) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',color:'#cbd5e1'}}>جارٍ التحميل…</div>;
+  if (recovery && authUser) return <ResetPasswordScreen onDone={() => setRecovery(false)}/>;
   if (!authUser) return <AuthScreen onLogin={setAuthUser}/>;
   const canReview = authUser.role === 'admin' || authUser.role === 'moderator';
   const visibleNav = canReview ? nav.filter(item => item.label !== 'تقديم إنجاز' && item.label !== 'طلباتي') : nav.filter(item => item.label !== 'الإدارة' && item.label !== 'التحليلات');
@@ -168,7 +172,7 @@ export function App() {
         <button className="logout" onClick={signOut}><LogOut size={17}/> تسجيل الخروج</button><div className="side-footer"><GraduationCap size={25}/><span>ACHIEVE · COMPETE · EXCEL</span></div>
       </aside>
       <main className="main-content">
-        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
+        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'المساعدة' ? <HelpPage user={authUser}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
         <section className="hero"><div className="hero-stars">✦　·　✧　　　✦　　·　✧</div><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR JOURNEY TO EXCELLENCE</span><h1>NIS <em>HONORS</em></h1><div className="hero-motto">ACHIEVE <i>•</i> COMPETE <i>•</i> BE THE BEST</div><p>معًا نحو التميز والنجاح</p></div><div className="hero-trophy"><div className="trophy-glow"/><Trophy size={112} strokeWidth={1.2}/><div className="trophy-laurel">❧</div></div><div className="hero-bottom">A NEW CHAPTER OF ACHIEVEMENT <span>✦</span></div></section>
         <section className="stats-grid">
           <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>

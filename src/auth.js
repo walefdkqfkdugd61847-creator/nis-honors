@@ -39,3 +39,12 @@ export async function loginAccount(email, password) {
 }
 
 export const signOutAccount = () => supabase.auth.signOut();
+
+export async function signInWithGoogle() {
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } } });
+  return error ? { error: 'تعذر بدء الدخول بحساب Google. تأكد من تفعيله في إعدادات Supabase.' } : {};
+}
+export async function sendPasswordReset(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+  return error ? { error: arabicError(error.message) } : {};
+}

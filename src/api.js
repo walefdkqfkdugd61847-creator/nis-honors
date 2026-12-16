@@ -28,7 +28,7 @@ export async function deleteComment(id) { const { error } = await supabase.from(
 // ---- contests
 export async function listContests() { const { data, error } = await supabase.from('contests').select('*').order('created_at', { ascending: false }).limit(30); return error ? [] : data; }
 export async function listExamsLite() { const { data } = await supabase.rpc('list_exams'); return (data || []).map(e => ({ id: e.id, title: e.title, count: (e.questions || []).length })); }
-export async function createContest({ title, examId, seconds, userId }) { const { error } = await supabase.from('contests').insert({ title, exam_id: examId, q_seconds: seconds, created_by: userId }); return !error; }
+export async function createContest({ title, examId, seconds, userId, auto = false }) { const { error } = await supabase.from('contests').insert({ title, exam_id: examId, q_seconds: seconds, created_by: userId, auto_advance: auto }); return !error; }
 export const contestState = async id => (await rpc('contest_state', { p_id: id })).data || null;
 export const contestJoin = id => rpc('contest_join', { p_id: id });
 export const contestAnswer = async (id, choice) => (await rpc('contest_answer', { p_id: id, p_choice: choice })).data || { ok: false };
@@ -40,3 +40,4 @@ export async function deleteContest(id) { const { error } = await supabase.from(
 export async function uploadFile(bucket, path, file) { const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type || undefined, upsert: false }); return { error: !!error, message: error?.message }; }
 export async function signedUrl(bucket, path) { const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300); return error ? null : data.signedUrl; }
 export async function removeFile(bucket, path) { await supabase.storage.from(bucket).remove([path]); }
+export async function reportItem(kind, targetId, reason) { const { error } = await supabase.from('reports').insert({ reporter_id: (await supabase.auth.getUser()).data.user?.id, kind, target_id: targetId, reason }); return !error; }
