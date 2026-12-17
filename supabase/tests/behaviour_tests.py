@@ -13,6 +13,12 @@ def sql(q, uid=None, role='authenticated'):
 def val(q, uid=None):
     o = sql(q, uid); lines=[l.strip() for l in o.splitlines() if l.strip() and not l.startswith(('SET','set_config','---','(','RESET','HINT','NOTICE','WARNING'))]
     return o
+import re as _re
+def take(uid, eid, answers='array[1,3]'):
+    o=sql(f"select public.start_exam('{eid}'::uuid);",uid)
+    m=_re.search(r'"attempt_id": (\d+)',o)
+    if not m: return o
+    return sql(f"select public.submit_exam_result('{eid}'::uuid, {answers}, {m.group(1)});",uid)
 fails=[]
 def check(name, cond, info=''):
     print(('PASS ' if cond else 'FAIL ')+name, '' if cond else info)
@@ -94,10 +100,10 @@ rows='[{"email":"s1@x.com","subject":"Math","term":"T1","score":45,"max_score":5
 o=sql(f"select public.import_grades('{rows}'::jsonb);",A); check('import inserts 1, rejects 4', '"inserted": 1' in o and o.count('"reason"')==4, o)
 o=sql(f"select public.import_grades('[]'::jsonb);",S1); check('student cannot import', 'forbidden' in o, o)
 # attempt limit
-for k in range(3): sql(f"select public.submit_exam_result('{eid}'::uuid, array[1,3]);",S1)
-o=sql(f"select public.submit_exam_result('{eid}'::uuid, array[1,3]);",S1); check('4th attempt blocked', 'attempt_limit' in o, o)
+for k in range(3): take(S1,eid)
+o=take(S1,eid); check('4th attempt blocked', 'attempt_limit' in o, o)
 o=sql("select answers from public.exam_results limit 1;",A); check('answers stored', '{1,3}' in o, o)
-o=sql(f"select public.submit_exam_result('{eid}'::uuid, array[1,3]);",A); check('admin exempt from limit', '"score": 2' in o, o)
+o=take(A,eid); check('admin exempt from limit', '"score": 2' in o, o)
 # rate limit messages
 for k in range(30): sql(f"insert into public.messages(student_id,sender_id,sender_name,body,student_read) values ('{S1}','{S1}','S1','m{k}',true);",S1)
 o=sql(f"insert into public.messages(student_id,sender_id,sender_name,body,student_read) values ('{S1}','{S1}','S1','overflow',true);",S1); check('message rate limit', 'rate_limit' in o, o)
