@@ -1,5 +1,6 @@
 import { achievementsFrom, levelFor, same } from '../derive';
 import { FramedAvatar } from '../components/FramedAvatar';
+import { MyBadges } from '../components/Badges';
 import { GradeTrend } from '../components/GradeTrend';
 import { FramesSection } from './FramesSection';
 import React from 'react';
@@ -22,6 +23,7 @@ export function StudentProfile({ user, approved = [], grades = [], bonusXp = 0, 
     </section>
     <section className="profile-xp-panel"><div className="profile-xp-heading"><div><span>المستوى الحالي</span><b>المستوى {lv.level}</b></div><div className="profile-xp-value"><strong>{lv.inLevel}</strong><small> / {lv.per} XP</small></div></div><div className="profile-xp-track"><i style={{width: `${lv.pct}%`}}/></div><div className="profile-xp-foot"><span>{lv.per - lv.inLevel} XP للوصول للمستوى التالي</span><span>{lv.pct}%</span></div></section>
     <section className="profile-metrics"><div><span className="metric-icon gold"><Trophy size={20}/></span><b>{mineApproved.length}</b><small>نقطة إنجاز</small></div><div><span className="metric-icon purple"><Award size={20}/></span><b>{lv.xp}</b><small>إجمالي XP</small></div><div><span className="metric-icon blue"><FileBadge size={20}/></span><b>{mineApproved.length}</b><small>شهادة تقدير</small></div><div><span className="metric-icon green"><Flame size={20}/></span><b>{subjectsCount}</b><small>مواد مسجلة</small></div></section>
+    <MyBadges/>
     <GradeTrend grades={grades}/>
     <FramesSection owned={ownedFrames} equipped={user.equippedFrame || 'basic'} stats={{ achievements: mineApproved.length, challenges: challengeCount, xp: lv.xp, avg: grades.length ? grades.reduce((a, g) => a + g.score / g.maxScore * 100, 0) / grades.length : 0, gradeCount: grades.length }} label={initials || 'N'} isAdmin={isAdmin} isTop={isTop} onEquip={onEquip}/>
     <section className="panel profile-records"><div className="panel-title"><div><Medal size={22}/><h2>سجل الإنجازات</h2></div><span className="profile-section-note">آخر الإنجازات</span></div><div className="profile-record-list">{!records.length && <div className="profile-record-empty">لا توجد إنجازات معتمدة بعد. قدّم إنجازك الأول من صفحة «تقديم إنجاز».</div>}{records.map((record, index) => { const Icon = record.icon; return <article className="profile-record" key={record.title}><div className={`achievement-record-icon ${record.tone}`}><Icon size={22}/></div><div><b>{record.title}</b><span>{record.detail}</span><small><CalendarDays size={12}/>{record.date}</small></div><span className="profile-record-status"><CheckCircle2 size={14}/> معتمد</span></article>; })}</div></section>

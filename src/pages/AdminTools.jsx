@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Flag, History, DatabaseBackup, Trash2 } from 'lucide-react';
+import { Flag, History, DatabaseBackup, Trash2, Globe, Layers, Bug } from 'lucide-react';
 import { supabase } from '../supabase';
 
-const actionText = { set_role: 'تغيير دور', suspend: 'إيقاف حساب', activate: 'تفعيل حساب', import_grades: 'استيراد درجات', delete_account: 'حذف حساب' };
+const actionText = { mark_attendance: 'تسجيل حضور', set_role: 'تغيير دور', suspend: 'إيقاف حساب', activate: 'تفعيل حساب', import_grades: 'استيراد درجات', delete_account: 'حذف حساب' };
 
 function Reports() {
   const [rows, setRows] = useState([]);
@@ -46,6 +46,41 @@ function Backup() {
     <div className="exam-admin-actions"><button type="button" onClick={run} disabled={busy}>{busy ? 'جارٍ التجهيز…' : 'تنزيل نسخة احتياطية'}</button></div></section>;
 }
 
+function Domains() {
+  const [rows, setRows] = useState([]); const [v, setV] = useState(''); const [msg, setMsg] = useState('');
+  const load = async () => { const { data } = await supabase.from('allowed_domains').select('domain').order('domain'); setRows(data || []); };
+  useEffect(() => { load(); }, []);
+  const add = async e => { e.preventDefault(); const d = v.trim().toLowerCase().replace(/^@/, ''); const { error } = await supabase.from('allowed_domains').insert({ domain: d }); setMsg(error ? 'دومين غير صالح أو موجود (مثال: school.edu).' : 'تمت الإضافة.'); if (!error) { setV(''); load(); } };
+  const del = async d => { if (rows.length === 1 && !window.confirm('هذا آخر دومين. حذفه يفتح التسجيل للجميع. متابعة؟')) return; await supabase.from('allowed_domains').delete().eq('domain', d); load(); };
+  return <section className="panel exam-admin"><div className="panel-title"><div><Globe size={20}/><h2>دومينات التسجيل المسموحة</h2></div></div>
+    <p className="auth-legal" style={{ textAlign: 'right', margin: 0 }}>{rows.length ? 'التسجيل (بالإيميل أو Google) مقصور على هذه الدومينات.' : 'القائمة فارغة: التسجيل مفتوح لأي بريد. أضف دومين المدرسة لتقييده. تنبيه: تأكد أن بريدك أنت ضمن الدومين قبل التقييد لو ستسجل حسابات جديدة.'}</p>
+    <form className="exam-admin-row" onSubmit={add}><label>دومين جديد<input dir="ltr" value={v} onChange={e => setV(e.target.value)} placeholder="school.edu"/></label><button type="submit">إضافة</button></form>
+    {msg && <div className="achievement-demo-note">{msg}</div>}
+    <div className="exam-admin-chips">{rows.map(r => <span key={r.domain} dir="ltr">{r.domain}<button type="button" aria-label={`حذف ${r.domain}`} onClick={() => del(r.domain)}><Trash2 size={12}/></button></span>)}</div></section>;
+}
+
+function ClassManager() {
+  const [rows, setRows] = useState([]); const [v, setV] = useState(''); const [msg, setMsg] = useState('');
+  const load = async () => { const { data } = await supabase.from('classes').select('id,name').order('name'); setRows(data || []); };
+  useEffect(() => { load(); }, []);
+  const add = async e => { e.preventDefault(); const { error } = await supabase.from('classes').insert({ name: v.trim() }); setMsg(error ? 'الاسم مكرر أو غير صالح.' : 'تمت إضافة الفصل.'); if (!error) { setV(''); load(); } };
+  const del = async c => { if (!window.confirm(`حذف الفصل «${c.name}»؟ سيصبح طلابه بلا فصل ويظهر محتواه لكل الفصول.`)) return; await supabase.from('classes').delete().eq('id', c.id); load(); };
+  return <section className="panel exam-admin"><div className="panel-title"><div><Layers size={20}/><h2>الفصول</h2></div></div>
+    <form className="exam-admin-row" onSubmit={add}><label>فصل جديد<input value={v} onChange={e => setV(e.target.value)} placeholder="مثال: 1/أ"/></label><button type="submit">إضافة</button></form>
+    {msg && <div className="achievement-demo-note">{msg}</div>}
+    <div className="exam-admin-chips">{rows.map(c => <span key={c.id}>{c.name}<button type="button" aria-label={`حذف ${c.name}`} onClick={() => del(c)}><Trash2 size={12}/></button></span>)}{!rows.length && <small>لا توجد فصول. أضف فصلًا ثم عيّن الطلاب له من دليل المستخدمين.</small>}</div></section>;
+}
+
+function Errors() {
+  const [rows, setRows] = useState([]);
+  const load = async () => { const { data } = await supabase.from('client_errors').select('*').order('created_at', { ascending: false }).limit(30); setRows(data || []); };
+  useEffect(() => { load(); }, []);
+  const clear = async () => { if (!window.confirm('مسح كل سجلات الأخطاء؟')) return; await supabase.from('client_errors').delete().gte('id', 0); load(); };
+  return <section className="panel"><div className="panel-title"><div><Bug size={20}/><h2>أخطاء المتصفح ({rows.length})</h2></div>{rows.length > 0 && <button className="exam-secondary" onClick={clear}>مسح</button>}</div>
+    <div className="section-list">{rows.map(r => <details className="audit-row" key={r.id} style={{ display: 'block' }}><summary>{r.message}<small> · {new Date(r.created_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}</small></summary><pre style={{ whiteSpace: 'pre-wrap', fontSize: 11, direction: 'ltr', margin: '6px 0 0' }}>{r.url}\n{r.stack}</pre></details>)}
+      {!rows.length && <div className="empty">لا توجد أخطاء مسجلة. 🎉</div>}</div></section>;
+}
+
 export function AdminTools({ role }) {
-  return <>{<Reports/>}{role === 'admin' && <><Audit/><Backup/></>}</>;
+  return <>{<Reports/>}{role === 'admin' && <><ClassManager/><Domains/><Errors/><Audit/><Backup/></>}</>;
 }

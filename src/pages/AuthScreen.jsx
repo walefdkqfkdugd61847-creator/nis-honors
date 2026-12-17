@@ -1,5 +1,6 @@
+import { Captcha, CAPTCHA_ENABLED } from '../components/Captcha';
 import { registerAccount, loginAccount, signInWithGoogle, sendPasswordReset } from '../auth';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronLeft, GraduationCap, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 
 export function AuthScreen({ onLogin }) {
@@ -9,8 +10,14 @@ export function AuthScreen({ onLogin }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [captcha, setCaptcha] = useState('');
   const [suspended] = useState(() => { try { const v = sessionStorage.getItem('nis-suspended') === '1'; sessionStorage.removeItem('nis-suspended'); return v; } catch { return false; } });
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search + '&' + window.location.hash.replace(/^#/, ''));
+    const d = (q.get('error_description') || '').toLowerCase();
+    if (d) { setError(d.includes('database error') || d.includes('domain') ? 'هذا البريد غير مسموح بالتسجيل. استخدم بريد المدرسة الرسمي.' : 'تعذر تسجيل الدخول. حاول مرة أخرى.'); window.history.replaceState({}, '', window.location.pathname); }
+  }, []);
   const google = async () => { setError(''); const r = await signInWithGoogle(); if (r.error) setError(r.error); };
   const submit = async (e) => {
     e.preventDefault(); setError(''); setNotice('');
@@ -19,12 +26,13 @@ export function AuthScreen({ onLogin }) {
     }
     if (mode === 'forgot') {
       if (!email.includes('@')) { setError('اكتب بريدك الإلكتروني.'); return; }
-      setBusy(true); const r = await sendPasswordReset(email); setBusy(false);
+      setBusy(true); const r = await sendPasswordReset(email, captcha); setBusy(false);
       if (r.error) setError(r.error); else setNotice('إن كان البريد مسجلًا فستصلك رسالة لإعادة تعيين كلمة المرور. افحص بريدك.');
       return;
     }
+    if (CAPTCHA_ENABLED && !captcha) { setError('أكمل التحقق من أنك لست روبوتًا.'); return; }
     setBusy(true);
-    const res = mode === 'register' ? await registerAccount({ name, email, password }) : await loginAccount(email, password);
+    const res = mode === 'register' ? await registerAccount({ name, email, password, captchaToken: captcha }) : await loginAccount(email, password, captcha);
     setBusy(false);
     if (res.error) { setError(res.error); return; }
     if (res.notice) { setNotice(res.notice); setMode('login'); return; }
@@ -38,6 +46,7 @@ export function AuthScreen({ onLogin }) {
       <form onSubmit={submit} className="auth-form">{mode==='register' && <label>الاسم بالكامل<input value={name} onChange={e=>setName(e.target.value)} placeholder="اكتب اسمك" autoComplete="name"/></label>}
         <label>البريد الإلكتروني<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" required/></label>
         {mode !== 'forgot' && <label>كلمة المرور<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="••••••••" autoComplete={mode==='login'?'current-password':'new-password'} required/></label>}
+        <Captcha onToken={setCaptcha}/>
         {mode === 'login' && <button type="button" className="auth-link" onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}>نسيت كلمة المرور؟</button>}
         {suspended && <div className="auth-error">تم إيقاف حسابك من الإدارة. تواصل مع مدير المنصة.</div>}
         {error && <div className="auth-error">{error}</div>}

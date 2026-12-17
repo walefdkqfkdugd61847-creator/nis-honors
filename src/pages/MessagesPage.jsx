@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, ArrowRight } from 'lucide-react';
+import { FramedAvatar } from '../components/FramedAvatar';
 import { fetchThread, sendMessage, markThreadRead, threadList } from '../api';
 
 const hhmm = d => new Date(d).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' });
@@ -23,7 +24,7 @@ function Chat({ studentId, title, user, staff, onSent, onBack }) {
   };
   return <section className="chat">
     <header className="chat-head">{onBack && <button type="button" onClick={onBack} aria-label="رجوع"><ArrowRight size={18}/></button>}<b>{title}</b></header>
-    <div className="chat-body">{msgs.map(m => <div key={m.id} className={`chat-msg ${m.from_staff === staff ? 'mine' : 'theirs'}`}>{(staff || m.from_staff) && m.from_staff !== staff && <small>{m.sender_name}</small>}<p>{m.body}</p><time>{hhmm(m.created_at)}</time></div>)}
+    <div className="chat-body">{msgs.map(m => <div key={m.id} className={`chat-msg ${m.from_staff === staff ? 'mine' : 'theirs'}`}>{m.from_staff !== staff && <small className="chat-sender"><FramedAvatar frame={m.sender_frame || 'basic'} size={20} label={(m.sender_name || '?').trim()[0].toUpperCase()}/>{m.sender_name}</small>}<p>{m.body}</p><time>{hhmm(m.created_at)}</time></div>)}
       {!msgs.length && <div className="empty">{staff ? 'لا رسائل بعد.' : 'ابدأ محادثتك مع الإدارة. سيردّ عليك المدير أو المشرف هنا.'}</div>}<div ref={end}/></div>
     {err && <div className="auth-error">{err}</div>}
     <form className="chat-form" onSubmit={send}><input value={text} onChange={e => setText(e.target.value)} maxLength={2000} placeholder="اكتب رسالتك…" aria-label="رسالة"/><button type="submit" disabled={sending || !text.trim()} aria-label="إرسال"><Send size={17}/></button></form>

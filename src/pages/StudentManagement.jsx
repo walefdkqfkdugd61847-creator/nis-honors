@@ -11,13 +11,15 @@ export function StudentManagement() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState('');
+  const [classes, setClasses] = useState([]);
   const load = async () => {
-    const { data, error } = await supabase.from('profiles').select('id, full_name, email, student_code, active, role').order('created_at');
+    const { data, error } = await supabase.from('profiles').select('id, full_name, email, student_code, active, role, class_id').order('created_at');
     if (error) setMessage(ERR); else setRows(data);
     setLoading(false);
   };
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setMe(data.session?.user?.id || ''));
+    supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data || []));
     load(); const on = () => load(); window.addEventListener('nis-live', on); return () => window.removeEventListener('nis-live', on);
   }, []);
   const saveCode = async (row, value) => {
@@ -36,6 +38,10 @@ export function StudentManagement() {
     const { error } = await supabase.rpc('set_user_role', { p_user: row.id, p_role: role });
     setMessage(error ? ERR : 'تم تغيير الدور.'); load();
   };
+  const setClass = async (row, v) => {
+    const { error } = await supabase.from('profiles').update({ class_id: v ? Number(v) : null }).eq('id', row.id);
+    setMessage(error ? ERR : 'تم تحديث الفصل.'); load();
+  };
   const assign = async () => {
     const { data, error } = await supabase.rpc('assign_student_codes');
     setMessage(error ? ERR : `تم توليد ${data} كود جديد.`); load();
@@ -50,6 +56,7 @@ export function StudentManagement() {
       <div className="student-directory-avatar">{(item.full_name || '?').slice(0, 1).toUpperCase()}</div>
       <div className="student-directory-info"><b>{item.full_name}{item.id === me ? ' (أنت)' : ''}</b><span>{item.email || '—'}</span></div>
       <select className="role-select" value={item.role} disabled={item.id === me} onChange={e => setRole(item, e.target.value)} aria-label={`دور ${item.full_name}`}>{Object.entries(roleLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      {item.role === 'student' && <select className="role-select" value={item.class_id || ''} onChange={e => setClass(item, e.target.value)} aria-label={`فصل ${item.full_name}`}><option value="">بدون فصل</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
       {item.role === 'student' && <input className="student-code-input" defaultValue={item.student_code || ''} placeholder="الكود" aria-label={`كود ${item.full_name}`} onBlur={e => saveCode(item, e.target.value)} dir="ltr"/>}
       <span className={`student-directory-status ${item.active ? 'active' : 'inactive'}`}>{item.active ? 'نشط' : 'موقوف'}</span>
       {item.id !== me && <button type="button" onClick={() => toggle(item)}>{item.active ? 'إيقاف' : 'تفعيل'}</button>}</article>)}

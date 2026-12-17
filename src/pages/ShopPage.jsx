@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ShoppingBag, Coins, Gift, Flame, Check } from 'lucide-react';
+import { QuestsPanel } from '../components/QuestsPanel';
 import { FramedAvatar } from '../components/FramedAvatar';
 import { fetchShop, buyItem, equipTitle, dailyCheckin } from '../api';
 
@@ -34,6 +35,7 @@ export function ShopPage({ user, wallet, ownedFrames, onChanged, label }) {
       <div className="wallet-streak"><Flame size={18}/><span>{wallet?.streak || 0} يوم متتالي</span></div>
       <button className="wallet-checkin" onClick={checkin} disabled={wallet?.checked_today}><Gift size={16}/> {wallet?.checked_today ? 'تم حضور اليوم ✓' : 'حضور اليوم (+5)'}</button>
     </section>
+    {!isAdmin && <QuestsPanel onChanged={onChanged}/>}
     <div className="achievement-demo-note"><Coins size={15}/> تكسب: 50 عملة لكل إنجاز معتمد · نصف نقاط التحدي · 5 عملات للحضور اليومي (+30 مكافأة كل 7 أيام) · جوائز المسابقات المباشرة.</div>
     {msg && <div className="achievement-demo-note" role="status">{msg}</div>}
     <div className="shop-tabs"><button className={tab === 'frame' ? 'on' : ''} onClick={() => setTab('frame')}>البراويز</button><button className={tab === 'title' ? 'on' : ''} onClick={() => setTab('title')}>الألقاب</button></div>

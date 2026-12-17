@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Settings, ShieldCheck, UserRound, LogOut } from 'lucide-react';
 import { supabase } from '../supabase';
+import { getTheme, setTheme } from '../theme';
 
 const roleLabel = { admin: 'مدير المنصة', moderator: 'مشرف مراجعة', student: 'طالب' };
 
@@ -11,6 +12,11 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
   const [pw2, setPw2] = useState('');
   const [pwMsg, setPwMsg] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState('');
+  const [theme, setThemeState] = useState(getTheme());
+  const [canInstall, setCanInstall] = useState(!!window.__nisInstall);
+  React.useEffect(() => { const on = () => setCanInstall(true); window.addEventListener('nis-install-ready', on); return () => window.removeEventListener('nis-install-ready', on); }, []);
+  const pickTheme = t => { setTheme(t); setThemeState(t); };
+  const install = async () => { const e = window.__nisInstall; if (!e) return; e.prompt(); await e.userChoice; window.__nisInstall = null; setCanInstall(false); };
   const [delMsg, setDelMsg] = useState({ type: '', text: '' });
   const exportData = async () => {
     setBusy('exp'); const { data, error } = await supabase.rpc('export_my_data'); setBusy('');
@@ -71,6 +77,12 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
         <div className="exam-admin-actions"><button type="submit" disabled={busy === 'pw'}>{busy === 'pw' ? 'جارٍ الحفظ…' : 'تغيير كلمة المرور'}</button></div>
       </form>
       {note(pwMsg)}
+    </section>
+
+    <section className="panel exam-admin">
+      <div className="panel-title"><div><Settings size={21}/><h2>المظهر والتطبيق</h2></div></div>
+      <div className="shop-tabs"><button className={theme === 'dark' ? 'on' : ''} onClick={() => pickTheme('dark')}>داكن</button><button className={theme === 'light' ? 'on' : ''} onClick={() => pickTheme('light')}>فاتح (تجريبي)</button></div>
+      {canInstall && <div className="exam-admin-actions"><button type="button" onClick={install}>تثبيت التطبيق على جهازك</button></div>}
     </section>
 
     <section className="panel exam-admin">
