@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 
 // Small reusable admin form. fields: [{ name, label, type?, options?, required?, placeholder? }]
 export function AdminForm({ title, fields, submitLabel = 'إضافة', onSubmit }) {
-  const init = () => Object.fromEntries(fields.map(f => [f.name, f.type === 'checkbox' ? false : f.type === 'file' ? null : (f.options ? f.options[0] : '')]));
+  const init = () => Object.fromEntries(fields.map(f => [f.name, f.type === 'checkbox' ? false : f.type === 'file' ? null : (f.options ? (typeof f.options[0] === 'object' ? f.options[0].value : f.options[0]) : '')]));
   const [values, setValues] = useState(init);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function AdminForm({ title, fields, submitLabel = 'إضافة', onSubmit 
     <div className="panel-title"><div><Plus size={20}/><h2>{title}</h2></div><span className="exam-history-count">للمدير فقط</span></div>
     <div className="exam-admin-grid">{fields.map(f => <label key={f.name} style={f.wide ? { gridColumn: '1 / -1' } : undefined}>{f.label}
       {f.type === 'textarea' ? <textarea rows={3} value={values[f.name]} onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))} placeholder={f.placeholder}/>
-        : f.options ? <select value={values[f.name]} onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}>{f.options.map(o => <option key={o}>{o}</option>)}</select>
+        : f.options ? <select value={values[f.name]} onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))}>{f.options.map(o => typeof o === 'object' ? <option key={o.value} value={o.value}>{o.label}</option> : <option key={o}>{o}</option>)}</select>
         : f.type === 'file' ? <input type="file" accept={f.accept} key={String(values[f.name] ? 'f' : 'n')} onChange={e => setValues(v => ({ ...v, [f.name]: e.target.files?.[0] || null }))}/>
         : f.type === 'checkbox' ? <input type="checkbox" checked={values[f.name]} onChange={e => setValues(v => ({ ...v, [f.name]: e.target.checked }))} style={{ width: 22, minHeight: 22 }}/>
         : <input type={f.type || 'text'} value={values[f.name]} onChange={e => setValues(v => ({ ...v, [f.name]: e.target.value }))} placeholder={f.placeholder} dir={f.type === 'url' ? 'ltr' : undefined}/>}
