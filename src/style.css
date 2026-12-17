@@ -437,3 +437,26 @@
 .audit-row{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#15142a;font-size:12px}.audit-row small{color:#9c98b0}
 .report-btn{position:absolute;top:8px;left:34px;border:0;background:transparent;color:#fbbf24;cursor:pointer}
 .danger-btn{min-height:42px;padding:0 18px;border:1px solid #ef444466;border-radius:12px;background:#ef444422;color:#fca5a5;font:700 13px inherit;cursor:pointer}
+
+/* ===== v14 ===== */
+.class-tag{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:99px;background:#38bdf822;border:1px solid #38bdf866;color:#bae6fd;font:600 10px inherit;font-style:normal;vertical-align:middle}
+.att-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.att-chips button{min-height:34px;padding:0 14px;border:1px solid #302a45;border-radius:99px;background:transparent;color:#c5bfd7;font:600 12px inherit;cursor:pointer}
+.att-chips button.on{background:color-mix(in srgb,var(--c) 22%,transparent);border-color:var(--c);color:var(--c)}
+.att-note{width:100%;margin-top:8px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid #302a45;background:#0d0c1c;color:inherit;font:inherit}
+.exam-timer{color:#ffd76a;font-variant-numeric:tabular-nums}.exam-timer.low{color:#ef4444;animation:apulses .8s ease-in-out infinite}
+.exam-review{margin:14px 0;padding:12px 14px;border:1px solid #ef444455;border-radius:14px;background:#ef444414;text-align:right}.exam-review h3{margin:0 0 8px;font-size:15px;color:#fca5a5}.exam-review div{padding:6px 0;border-top:1px dashed #ef444433}.exam-review small{display:block;color:#c5bfd7}
+
+/* ===== v14 profile modal, badges, theme, a11y ===== */
+.clickable{cursor:pointer}.clickable:hover{filter:brightness(1.12)}
+.profile-modal{width:min(440px,100%);max-height:90vh;overflow-y:auto}
+.profile-recent{display:grid;gap:6px;width:100%;text-align:right}.profile-recent>div{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:#1c1a34;font-size:13px}.profile-recent small{color:#9c98b0}
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;width:100%}
+.badge{display:grid;justify-items:center;gap:2px;padding:10px 6px;border:1px solid #302a45;border-radius:14px;background:#15142a;text-align:center;filter:grayscale(1);opacity:.45}
+.badge.on{filter:none;opacity:1;border-color:#f4c65d88;background:linear-gradient(135deg,#2a1f12,#15142a)}.badge span{font-size:26px}.badge b{font-size:12px}.badge small{font-size:10px;color:#9c98b0;line-height:1.5}
+.comment-author{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
+.chat-sender{display:inline-flex!important;align-items:center;gap:4px}
+.offline-banner{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#f59e0b22;border:1px solid #f59e0b88;color:#fcd34d;font-size:13px}
+:focus-visible{outline:3px solid #f4c65d;outline-offset:2px;border-radius:6px}
+.skip-link{position:fixed;top:-60px;right:12px;z-index:200;padding:10px 16px;border-radius:10px;background:#f4c65d;color:#1a1530;font-weight:800;text-decoration:none}.skip-link:focus{top:12px}
+html.light{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.light img,html.light video,html.light .frame,html.light .confetti,html.light .cert-qr,html.light .google-btn svg{filter:invert(1) hue-rotate(180deg)}

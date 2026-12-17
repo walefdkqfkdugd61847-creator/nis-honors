@@ -3,6 +3,8 @@ import { supabase } from './supabase';
 const arabicError = (message = '') => {
   const m = message.toLowerCase();
   if (m.includes('invalid login')) return 'البريد أو كلمة المرور غير صحيحة.';
+  if (m.includes('database error') || m.includes('domain_not_allowed')) return 'هذا البريد غير مسموح بالتسجيل. استخدم بريد المدرسة الرسمي.';
+  if (m.includes('captcha')) return 'فشل التحقق من أنك لست روبوتًا. أعد المحاولة.';
   if (m.includes('already registered')) return 'هذا البريد مسجّل بالفعل. سجّل الدخول بدلًا من ذلك.';
   if (m.includes('email not confirmed')) return 'يجب تأكيد البريد الإلكتروني أولًا. افحص رسائلك.';
   if (m.includes('rate limit')) return 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
@@ -23,17 +25,17 @@ export async function loadProfile(authUser) {
   };
 }
 
-export async function registerAccount({ name, email, password }) {
+export async function registerAccount({ name, email, password, captchaToken }) {
   const { data, error } = await supabase.auth.signUp({
-    email: email.trim(), password, options: { data: { full_name: name.trim() } },
+    email: email.trim(), password, options: { data: { full_name: name.trim() }, captchaToken },
   });
   if (error) return { error: arabicError(error.message) };
   if (!data.session) return { notice: 'تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم سجّل الدخول.' };
   return { user: await loadProfile(data.user) };
 }
 
-export async function loginAccount(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+export async function loginAccount(email, password, captchaToken) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } });
   if (error) return { error: arabicError(error.message) };
   return { user: await loadProfile(data.user) };
 }
@@ -44,7 +46,7 @@ export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } } });
   return error ? { error: 'تعذر بدء الدخول بحساب Google. تأكد من تفعيله في إعدادات Supabase.' } : {};
 }
-export async function sendPasswordReset(email) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+export async function sendPasswordReset(email, captchaToken) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin, captchaToken });
   return error ? { error: arabicError(error.message) } : {};
 }

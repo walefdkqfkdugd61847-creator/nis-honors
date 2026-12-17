@@ -27,3 +27,11 @@ export async function deleteRow(table, id) {
   const { error } = await supabase.from(table).delete().eq('id', id); return !error;
 }
 export const dayFmt = d => (d ? new Date(d).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
+
+export function useClasses() {
+  const [classes, setClasses] = useState([]);
+  useEffect(() => { supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data || [])); }, []);
+  const options = [{ value: '', label: 'كل الفصول' }, ...classes.map(c => ({ value: String(c.id), label: c.name }))];
+  const nameOf = id => classes.find(c => c.id === id)?.name;
+  return { classes, options, nameOf };
+}

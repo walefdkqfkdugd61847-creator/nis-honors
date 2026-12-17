@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { loadProfile, signOutAccount } from './auth';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Bell, ChevronDown, ChevronLeft, Crown, FileBadge, GraduationCap, Medal, Menu, Search, Settings, ShieldCheck, Sparkles, Star, Trophy, Users, X, ArrowUpRight, LogOut, UserRound, ClipboardCheck, Gem, Coins } from 'lucide-react';
 import { nav } from './data/students';
 import { approvedOf, achievementsFrom, same } from './derive';
@@ -10,31 +10,33 @@ import { FrameUnlockModal } from './components/FrameUnlockModal';
 import { fetchRequests, submitRequest, reviewRequest, fetchGrades, fetchRanking } from './db';
 import { Stat, PanelTitle, Achievement } from './components/common';
 import { StudentDashboard } from './pages/StudentDashboard';
-import { CalendarPage } from './pages/CalendarPage';
-import { AnnouncementsPage } from './pages/AnnouncementsPage';
-import { LibraryPage } from './pages/LibraryPage';
-import { ChallengesPage } from './pages/ChallengesPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
 import { CommandPalette } from './components/CommandPalette';
 import { ResetPasswordScreen } from './pages/ResetPasswordScreen';
-import { HelpPage } from './pages/HelpPage';
-import { ShopPage } from './pages/ShopPage';
-import { MessagesPage } from './pages/MessagesPage';
-import { ContestsPage } from './pages/ContestsPage';
 import { getWallet, unreadMessages } from './api';
-import { SettingsPage } from './pages/SettingsPage';
-import { ExamsPage } from './pages/ExamsPage';
-import { GradesPage } from './pages/GradesPage';
-import { AcademicReportPage } from './pages/AcademicReportPage';
-import { NotificationsPage } from './pages/NotificationsPage';
-import { HallOfFamePage } from './pages/HallOfFamePage';
 import { AuthScreen } from './pages/AuthScreen';
-import { AchievementSubmission } from './pages/AchievementSubmission';
-import { StudentRequests } from './pages/StudentRequests';
-import { AdminReview } from './pages/AdminReview';
-import { AchievementsPage } from './pages/AchievementsPage';
-import { CertificatesPage } from './pages/CertificatesPage';
-import { StudentProfile } from './pages/StudentProfile';
+
+const CalendarPage = lazy(() => import('./pages/CalendarPage').then(m => ({ default: m.CalendarPage })));
+const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage').then(m => ({ default: m.AnnouncementsPage })));
+const LibraryPage = lazy(() => import('./pages/LibraryPage').then(m => ({ default: m.LibraryPage })));
+const ChallengesPage = lazy(() => import('./pages/ChallengesPage').then(m => ({ default: m.ChallengesPage })));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
+const AttendancePage = lazy(() => import('./pages/AttendancePage').then(m => ({ default: m.AttendancePage })));
+const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
+const ShopPage = lazy(() => import('./pages/ShopPage').then(m => ({ default: m.ShopPage })));
+const MessagesPage = lazy(() => import('./pages/MessagesPage').then(m => ({ default: m.MessagesPage })));
+const ContestsPage = lazy(() => import('./pages/ContestsPage').then(m => ({ default: m.ContestsPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const ExamsPage = lazy(() => import('./pages/ExamsPage').then(m => ({ default: m.ExamsPage })));
+const GradesPage = lazy(() => import('./pages/GradesPage').then(m => ({ default: m.GradesPage })));
+const AcademicReportPage = lazy(() => import('./pages/AcademicReportPage').then(m => ({ default: m.AcademicReportPage })));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
+const HallOfFamePage = lazy(() => import('./pages/HallOfFamePage').then(m => ({ default: m.HallOfFamePage })));
+const AchievementSubmission = lazy(() => import('./pages/AchievementSubmission').then(m => ({ default: m.AchievementSubmission })));
+const StudentRequests = lazy(() => import('./pages/StudentRequests').then(m => ({ default: m.StudentRequests })));
+const AdminReview = lazy(() => import('./pages/AdminReview').then(m => ({ default: m.AdminReview })));
+const AchievementsPage = lazy(() => import('./pages/AchievementsPage').then(m => ({ default: m.AchievementsPage })));
+const CertificatesPage = lazy(() => import('./pages/CertificatesPage').then(m => ({ default: m.CertificatesPage })));
+const StudentProfile = lazy(() => import('./pages/StudentProfile').then(m => ({ default: m.StudentProfile })));
 
 export function App() {
   const [authUser, setAuthUser] = useState(null);
@@ -81,6 +83,8 @@ export function App() {
     return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('menu-open'); };
   }, [menuOpen]);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
+  useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); }; }, []);
   const reloadRef = useRef(null);
   useEffect(() => {
     const onKey = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaletteOpen(o => !o); } };
@@ -171,8 +175,10 @@ export function App() {
         <div className="side-links">{visibleNav.map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={19}/><span>{label==='الإدارة'?'لوحة التحكم':label}</span>{label==='الرسائل'&&unreadMsgs>0&&<i className="nav-badge">{unreadMsgs}</i>}{active===label&&<ChevronLeft size={15}/>}</button>)}<button onClick={()=>select('ملفي الشخصي')}><UserRound size={19}/><span>ملفي الشخصي</span></button><button onClick={()=>select('الإعدادات')}><Settings size={19}/><span>الإعدادات</span></button></div>
         <button className="logout" onClick={signOut}><LogOut size={17}/> تسجيل الخروج</button><div className="side-footer"><GraduationCap size={25}/><span>ACHIEVE · COMPETE · EXCEL</span></div>
       </aside>
-      <main className="main-content">
-        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'المساعدة' ? <HelpPage user={authUser}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
+      <main className="main-content" id="main">
+        {offline && <div className="offline-banner" role="status">لا يوجد اتصال بالإنترنت. بعض الصفحات لن تعمل حتى يعود الاتصال.</div>}
+        <Suspense fallback={<div className="empty" style={{ padding: 40 }}>جارٍ التحميل…</div>}>
+        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'الحضور' ? <AttendancePage user={authUser}/> : active === 'المساعدة' ? <HelpPage user={authUser}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
         <section className="hero"><div className="hero-stars">✦　·　✧　　　✦　　·　✧</div><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR JOURNEY TO EXCELLENCE</span><h1>NIS <em>HONORS</em></h1><div className="hero-motto">ACHIEVE <i>•</i> COMPETE <i>•</i> BE THE BEST</div><p>معًا نحو التميز والنجاح</p></div><div className="hero-trophy"><div className="trophy-glow"/><Trophy size={112} strokeWidth={1.2}/><div className="trophy-laurel">❧</div></div><div className="hero-bottom">A NEW CHAPTER OF ACHIEVEMENT <span>✦</span></div></section>
         <section className="stats-grid">
           <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>
@@ -185,6 +191,7 @@ export function App() {
         <section className="challenge-banner"><div className="challenge-art"><GraduationCap size={58}/><Sparkles size={20}/></div><div><span className="eyebrow">YOUR NEXT MILESTONE</span><h2>اختبر نفسك .. وحقق المزيد من الإنجازات!</h2><p>كل اختبار هو فرصة جديدة للتميز والتفوق</p></div><button onClick={()=>select('الاختبارات')}>ابدأ الاختبارات الآن <ChevronLeft size={17}/></button></section>
         <footer className="footer"><span>© 2026 NIS HONORS</span><span>MADE FOR ACHIEVERS <Star size={12} fill="currentColor"/></span></footer>
         </>}
+      </Suspense>
       </main>
     </div>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={visibleNav} onGo={select}/>
