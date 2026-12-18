@@ -28,10 +28,14 @@ export async function deleteRow(table, id) {
 }
 export const dayFmt = d => (d ? new Date(d).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
 
-export function useClasses() {
+export function useClasses(user) {
   const [classes, setClasses] = useState([]);
-  useEffect(() => { supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data || [])); }, []);
-  const options = [{ value: '', label: 'كل الفصول' }, ...classes.map(c => ({ value: String(c.id), label: c.name }))];
+  const teacher = user?.role === 'teacher';
+  useEffect(() => {
+    if (teacher) supabase.from('teacher_classes').select('classes(id,name)').then(({ data }) => setClasses((data || []).map(r => r.classes).filter(Boolean)));
+    else supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data || []));
+  }, [teacher]);
+  const options = [...(teacher ? [] : [{ value: '', label: 'كل الفصول' }]), ...classes.map(c => ({ value: String(c.id), label: c.name }))];
   const nameOf = id => classes.find(c => c.id === id)?.name;
   return { classes, options, nameOf };
 }

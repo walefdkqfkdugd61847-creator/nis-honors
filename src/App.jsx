@@ -20,6 +20,7 @@ const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage').then(m 
 const LibraryPage = lazy(() => import('./pages/LibraryPage').then(m => ({ default: m.LibraryPage })));
 const ChallengesPage = lazy(() => import('./pages/ChallengesPage').then(m => ({ default: m.ChallengesPage })));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
+const ParentPage = lazy(() => import('./pages/ParentPage').then(m => ({ default: m.ParentPage })));
 const AttendancePage = lazy(() => import('./pages/AttendancePage').then(m => ({ default: m.AttendancePage })));
 const HelpPage = lazy(() => import('./pages/HelpPage').then(m => ({ default: m.HelpPage })));
 const ShopPage = lazy(() => import('./pages/ShopPage').then(m => ({ default: m.ShopPage })));
@@ -55,7 +56,8 @@ export function App() {
   }, [authUser?.id, authUser?.role]);
   useEffect(() => {
     let alive = true;
-    const apply = async (session) => { let u = session?.user ? await loadProfile(session.user) : null; if (u?.suspended) { try { sessionStorage.setItem('nis-suspended', '1'); } catch { /* ignore */ } await signOutAccount(); u = null; } if (alive) { setAuthUser(u); setAuthReady(true); } };
+    const apply = async (session) => {
+      if (session?.user) { try { await supabase.rpc('claim_parent_invites'); } catch { /* ignore */ } } let u = session?.user ? await loadProfile(session.user) : null; if (u?.suspended) { try { sessionStorage.setItem('nis-suspended', '1'); } catch { /* ignore */ } await signOutAccount(); u = null; } if (alive) { setAuthUser(u); setAuthReady(true); } };
     supabase.auth.getSession().then(({ data }) => apply(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => { if (evt === 'PASSWORD_RECOVERY') setRecovery(true); setTimeout(() => apply(session), 0); });
     return () => { alive = false; sub.subscription.unsubscribe(); };
@@ -73,8 +75,9 @@ export function App() {
   const [ownedFrames, setOwnedFrames] = useState([]);
   const [newFrames, setNewFrames] = useState([]);
   const [wallet, setWallet] = useState(null);
+  const [dbNotifs, setDbNotifs] = useState([]);
   const [unreadMsgs, setUnreadMsgs] = useState(0);
-  const isStaff = authUser?.role === 'admin' || authUser?.role === 'moderator';
+  const isStaff = ['admin', 'moderator', 'teacher'].includes(authUser?.role);
   const readKey = `nis-honors-read-v1-${authUser?.id || 'x'}`;
   useEffect(() => {
     document.body.classList.toggle('menu-open', menuOpen);
@@ -108,6 +111,8 @@ export function App() {
     setBonusXp((cc || []).reduce((sum, r) => sum + (r.challenges?.xp || 0), 0));
     const [w, um] = await Promise.all([getWallet(), unreadMessages()]);
     setWallet(w); setUnreadMsgs(um);
+    const { data: nrows } = await supabase.from('notifications').select('id,kind,title,body,page,created_at,read_at').order('created_at', { ascending: false }).limit(60);
+    setDbNotifs(nrows || []);
     setChallengeCount((cc || []).length);
     await supabase.rpc('claim_mission_frames');
     const { data: fr } = await supabase.from('user_frames').select('frame_id').eq('user_id', authUser.id);
@@ -145,21 +150,23 @@ export function App() {
   const filtered = ranking.filter(s => s.name.toLowerCase().includes(query.toLowerCase()));
   const latest = achievementsFrom(approved).slice(0, 3);
   const select = label => { setActive(label); setMenuOpen(false); setNotice(false); };
-  const notifications = [
-    ...(isStaff
-      ? reviewItems.map(i => ({ id: `p-${i.id}`, type: 'info', title: 'طلب إنجاز جديد بانتظار المراجعة', message: `${i.student}: ${i.achievement}`, time: i.submitted }))
-      : requests.filter(i => i.status !== 'pending' && i.studentEmail === authUser?.email).map(i => ({ id: `r-${i.id}-${i.status}`, type: i.status === 'approved' ? 'success' : 'info', title: i.status === 'approved' ? 'تم اعتماد إنجازك' : 'تم رفض طلب الإنجاز', message: `${i.achievement}${i.decisionNote ? ` — ملاحظة المراجع: ${i.decisionNote}` : ''}`, time: i.reviewedAt }))),
-    { id: 'welcome', type: 'info', title: 'مرحبًا بك في NIS HONORS', message: 'ستظهر هنا إشعارات طلباتك وتحديثات حسابك.', time: '' },
-  ].map(n => ({ ...n, read: readIds.includes(n.id) }));
+  const kindType = { success: 'success', award: 'award', certificate: 'certificate' };
+  const notifications = dbNotifs.map(n => ({ id: n.id, type: kindType[n.kind] || 'info', title: n.title, message: n.body || '', time: new Date(n.created_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }), read: !!n.read_at, page: n.page }));
   const unreadCount = notifications.filter(item => !item.read).length;
-  const markNotificationRead = id => saveRead([...new Set([...readIds, id])]);
-  const markAllNotificationsRead = () => saveRead(notifications.map(n => n.id));
+  const markNotificationRead = async id => { await supabase.rpc('mark_notifications_read', { p_ids: [id] }); reloadAll(); };
+  const markAllNotificationsRead = async () => { await supabase.rpc('mark_notifications_read'); reloadAll(); };
   const signOut = () => { signOutAccount(); setAuthUser(null); setActive('الرئيسية'); setMenuOpen(false); };
   if (!authReady) return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',color:'#cbd5e1'}}>جارٍ التحميل…</div>;
   if (recovery && authUser) return <ResetPasswordScreen onDone={() => setRecovery(false)}/>;
   if (!authUser) return <AuthScreen onLogin={setAuthUser}/>;
-  const canReview = authUser.role === 'admin' || authUser.role === 'moderator';
-  const visibleNav = canReview ? nav.filter(item => item.label !== 'تقديم إنجاز' && item.label !== 'طلباتي') : nav.filter(item => item.label !== 'الإدارة' && item.label !== 'التحليلات');
+  const canReview = ['admin', 'moderator', 'teacher'].includes(authUser.role);
+  const isParent = authUser.role === 'parent';
+  const parentPages = ['الرئيسية', 'الإعلانات', 'التقويم', 'المساعدة', 'الإشعارات', 'الإعدادات'];
+  const teacherHidden = ['تقديم إنجاز', 'طلباتي', 'المسابقات', 'التحليلات', 'المتجر'];
+  const visibleNav = isParent ? nav.filter(item => parentPages.includes(item.label))
+    : authUser.role === 'teacher' ? nav.filter(item => !teacherHidden.includes(item.label))
+    : canReview ? nav.filter(item => item.label !== 'تقديم إنجاز' && item.label !== 'طلباتي')
+    : nav.filter(item => item.label !== 'الإدارة' && item.label !== 'التحليلات');
   return <div className="app-shell">
     <header className="topbar">
       <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="القائمة">{menuOpen ? <X/> : <Menu/>}</button>
@@ -171,17 +178,17 @@ export function App() {
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true"/>}
       <aside className={`sidebar ${menuOpen?'show':''}`} aria-label="القائمة الرئيسية">
         <button type="button" className="sidebar-close" onClick={() => setMenuOpen(false)} aria-label="إغلاق القائمة"><X size={18}/></button>
-        <div className="profile-card"><div className="profile-frame-wrap"><FramedAvatar frame={myFrame} size={84} label={(authUser.name||"N").trim()[0].toUpperCase()}/></div><h3>{authUser.name} {authUser.role === 'admin' && <Crown size={15} className="gold-icon"/>}</h3><p>{authUser.role === 'admin' ? 'مدير المنصة' : authUser.role === 'moderator' ? 'مشرف مراجعة' : 'NIS Student'}</p>{authUser.title && <span className="user-title">{authUser.title}</span>}</div>
+        <div className="profile-card"><div className="profile-frame-wrap"><FramedAvatar frame={myFrame} size={84} label={(authUser.name||"N").trim()[0].toUpperCase()}/></div><h3>{authUser.name} {authUser.role === 'admin' && <Crown size={15} className="gold-icon"/>}</h3><p>{({ admin: 'مدير المنصة', moderator: 'مشرف مراجعة', teacher: 'معلم', parent: 'ولي أمر' })[authUser.role] || 'NIS Student'}</p>{authUser.title && <span className="user-title">{authUser.title}</span>}</div>
         <div className="side-links">{visibleNav.map(({label,icon:Icon})=><button key={label} className={active===label?'selected':''} onClick={()=>select(label)}><Icon size={19}/><span>{label==='الإدارة'?'لوحة التحكم':label}</span>{label==='الرسائل'&&unreadMsgs>0&&<i className="nav-badge">{unreadMsgs}</i>}{active===label&&<ChevronLeft size={15}/>}</button>)}<button onClick={()=>select('ملفي الشخصي')}><UserRound size={19}/><span>ملفي الشخصي</span></button><button onClick={()=>select('الإعدادات')}><Settings size={19}/><span>الإعدادات</span></button></div>
         <button className="logout" onClick={signOut}><LogOut size={17}/> تسجيل الخروج</button><div className="side-footer"><GraduationCap size={25}/><span>ACHIEVE · COMPETE · EXCEL</span></div>
       </aside>
       <main className="main-content" id="main">
         {offline && <div className="offline-banner" role="status">لا يوجد اتصال بالإنترنت. بعض الصفحات لن تعمل حتى يعود الاتصال.</div>}
         <Suspense fallback={<div className="empty" style={{ padding: 40 }}>جارٍ التحميل…</div>}>
-        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'الحضور' ? <AttendancePage user={authUser}/> : active === 'المساعدة' ? <HelpPage user={authUser}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
+        {active === 'تقديم إنجاز' && !canReview ? <AchievementSubmission user={authUser} onSubmit={submitRequestFromStudent}/> : active === 'طلباتي' && !canReview ? <StudentRequests user={authUser} pending={reviewItems} reviewed={reviewedItems}/> : active === 'الإشعارات' ? <NotificationsPage items={notifications} onRead={markNotificationRead} onReadAll={markAllNotificationsRead}/> : active === 'الإدارة' && canReview ? <AdminReview items={reviewItems} reviewed={reviewedItems} onReview={reviewItem} userRole={authUser.role}/> : active === 'لوحة الشرف' ? <HallOfFamePage ranking={ranking}/> : active === 'الإنجازات' ? <AchievementsPage approved={approved} user={authUser}/> : active === 'ملفي الشخصي' ? <StudentProfile user={authUser} approved={approved} grades={grades} bonusXp={bonusXp} challengeCount={challengeCount} ownedFrames={ownedFrames} frame={myFrame} isTop={isTop} onEquip={equipFrame}/> : active === 'الشهادات' ? <CertificatesPage user={authUser} approved={approved}/> : active === 'الحضور' ? <AttendancePage user={authUser}/> : active === 'المساعدة' ? <HelpPage user={authUser}/> : active === 'المتجر' ? <ShopPage user={authUser} wallet={wallet} ownedFrames={ownedFrames} onChanged={reloadAll} label={(authUser.name || 'N').trim()[0].toUpperCase()}/> : active === 'الرسائل' ? <MessagesPage user={authUser} onRead={reloadAll}/> : active === 'المسابقات' ? <ContestsPage user={authUser}/> : active === 'التحليلات' && canReview ? <AnalyticsPage user={authUser} grades={grades} requests={requests} ranking={ranking}/> : active === 'التقويم' ? <CalendarPage user={authUser}/> : active === 'الإعلانات' ? <AnnouncementsPage user={authUser}/> : active === 'المكتبة' ? <LibraryPage user={authUser}/> : active === 'التحديات' ? <ChallengesPage user={authUser} onXpChange={reloadAll}/> : active === 'الإعدادات' ? <SettingsPage user={authUser} onNameChange={n => setAuthUser(u => ({ ...u, name: n }))} onSignOut={signOut}/> : active === 'الاختبارات' ? <ExamsPage user={authUser}/> : active === 'الدرجات' ? <GradesPage user={authUser}/> : active === 'التقارير الأكاديمية' ? <AcademicReportPage user={authUser} grades={grades}/> : isParent ? <ParentPage user={authUser}/> : authUser.role === 'student' ? <StudentDashboard user={authUser} pending={reviewItems} reviewed={reviewedItems} onNavigate={select} grades={grades}/> : <>
         <section className="hero"><div className="hero-stars">✦　·　✧　　　✦　　·　✧</div><div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR JOURNEY TO EXCELLENCE</span><h1>NIS <em>HONORS</em></h1><div className="hero-motto">ACHIEVE <i>•</i> COMPETE <i>•</i> BE THE BEST</div><p>معًا نحو التميز والنجاح</p></div><div className="hero-trophy"><div className="trophy-glow"/><Trophy size={112} strokeWidth={1.2}/><div className="trophy-laurel">❧</div></div><div className="hero-bottom">A NEW CHAPTER OF ACHIEVEMENT <span>✦</span></div></section>
         <section className="stats-grid">
-          <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>
+          <Stat icon={Users} number={adminStats.students ?? '—'} label="طالب مسجّل" tone="gold"/><Stat icon={Trophy} number={reviewItems.length} label="طلب إنجاز بانتظار المراجعة" tone="purple"/><Stat icon={ClipboardCheck} number={adminStats.exams ?? '—'} label="اختبار متاح" tone="blue"/><div className="highlight-stat"><div className="big-star"><Star fill="currentColor" size={34}/></div><div><b>مرحبًا {authUser.name}</b><span>{authUser.role === 'admin' ? 'لوحة تحكم المدير' : authUser.role === 'teacher' ? 'لوحة المعلم' : 'لوحة المشرف'}</span></div><ArrowUpRight className="trend"/></div>
         </section>
         <section className="content-grid">
           <div className="panel leaderboard"><PanelTitle icon={Crown} title="لوحة الشرف" action="عرض الكل" onClick={()=>select('لوحة الشرف')}/><div className="table-tools"><span>ترتيب الطلاب حسب الأداء</span><label className="searchbox"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن طالب"/></label></div><div className="table-head"><span>#</span><span>الطالب</span><span>الدرجة</span><span>الإنجازات</span></div><div className="student-list">{filtered.map(s=><div className={`student-row ${s.you?'you':''}`} key={s.rank}><span className={`rank rank-${s.rank}`}>{s.rank<=3?<Medal size={21}/>:s.rank}</span><div className="student-name"><span className={`avatar avatar-${s.color}`}>{s.avatar}</span><b>{s.name}</b>{s.you&&<small>أنت هنا</small>}</div><strong className="score">{s.score}</strong><span className="points">{s.points} <Star size={13} fill="currentColor"/></span></div>)}{filtered.length===0&&<div className="empty">لا توجد نتائج مطابقة.</div>}</div></div>

@@ -27,7 +27,7 @@ export async function reviewRequest(id, status, note, reviewerId) {
 }
 
 const mapGrade = (g, user) => ({
-  id: g.id, studentId: g.student_id, student: user.role === 'admin' ? (g.student_name || '') : user.name,
+  id: g.id, studentId: g.student_id, student: ['admin', 'teacher'].includes(user.role) ? (g.student_name || '') : user.name,
   subject: g.subject, term: g.term, score: Number(g.score), maxScore: Number(g.max_score),
   date: fmtDay(g.created_at), updatedAt: g.updated_at && g.updated_at !== g.created_at ? fmtDay(g.updated_at) : '',
 });

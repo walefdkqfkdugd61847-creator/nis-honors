@@ -460,3 +460,5 @@
 .skip-link{position:fixed;top:-60px;right:12px;z-index:200;padding:10px 16px;border-radius:10px;background:#f4c65d;color:#1a1530;font-weight:800;text-decoration:none}.skip-link:focus{top:12px}
 html.light{filter:invert(1) hue-rotate(180deg);background:#fff}
 html.light img,html.light video,html.light .frame,html.light .confetti,html.light .cert-qr,html.light .google-btn svg{filter:invert(1) hue-rotate(180deg)}
+.q-image{display:block;max-width:100%;max-height:240px;margin:10px auto;border-radius:12px;border:1px solid #302a45;object-fit:contain;background:#0d0c1c}
+.bank-panel{display:grid;gap:8px;padding:12px;border:1px dashed #3a3358;border-radius:14px}.bank-panel small{color:#9c98b0}
