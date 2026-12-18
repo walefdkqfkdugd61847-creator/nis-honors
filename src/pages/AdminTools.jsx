@@ -61,14 +61,23 @@ function Domains() {
 
 function ClassManager() {
   const [rows, setRows] = useState([]); const [v, setV] = useState(''); const [msg, setMsg] = useState('');
-  const load = async () => { const { data } = await supabase.from('classes').select('id,name').order('name'); setRows(data || []); };
+  const [teachers, setTeachers] = useState([]); const [links, setLinks] = useState([]);
+  const load = async () => {
+    const [c, t, l] = await Promise.all([supabase.from('classes').select('id,name').order('name'), supabase.from('profiles').select('id,full_name').eq('role', 'teacher').order('full_name'), supabase.from('teacher_classes').select('teacher_id,class_id')]);
+    setRows(c.data || []); setTeachers(t.data || []); setLinks(l.data || []);
+  };
+  const addTeacher = async (classId, teacherId) => { if (!teacherId) return; const { error } = await supabase.from('teacher_classes').insert({ class_id: classId, teacher_id: teacherId }); setMsg(error ? 'تعذر تعيين المعلم.' : 'تم تعيين المعلم.'); load(); };
+  const removeTeacher = async (classId, teacherId) => { await supabase.from('teacher_classes').delete().eq('class_id', classId).eq('teacher_id', teacherId); load(); };
   useEffect(() => { load(); }, []);
   const add = async e => { e.preventDefault(); const { error } = await supabase.from('classes').insert({ name: v.trim() }); setMsg(error ? 'الاسم مكرر أو غير صالح.' : 'تمت إضافة الفصل.'); if (!error) { setV(''); load(); } };
   const del = async c => { if (!window.confirm(`حذف الفصل «${c.name}»؟ سيصبح طلابه بلا فصل ويظهر محتواه لكل الفصول.`)) return; await supabase.from('classes').delete().eq('id', c.id); load(); };
   return <section className="panel exam-admin"><div className="panel-title"><div><Layers size={20}/><h2>الفصول</h2></div></div>
     <form className="exam-admin-row" onSubmit={add}><label>فصل جديد<input value={v} onChange={e => setV(e.target.value)} placeholder="مثال: 1/أ"/></label><button type="submit">إضافة</button></form>
     {msg && <div className="achievement-demo-note">{msg}</div>}
-    <div className="exam-admin-chips">{rows.map(c => <span key={c.id}>{c.name}<button type="button" aria-label={`حذف ${c.name}`} onClick={() => del(c)}><Trash2 size={12}/></button></span>)}{!rows.length && <small>لا توجد فصول. أضف فصلًا ثم عيّن الطلاب له من دليل المستخدمين.</small>}</div></section>;
+    <div className="section-list">{rows.map(c => { const mine = links.filter(l => l.class_id === c.id); return <div className="audit-row" key={c.id} style={{ flexWrap: 'wrap' }}><b>{c.name}</b>
+      <span className="exam-admin-chips">{mine.map(l => <span key={l.teacher_id}>{teachers.find(t => t.id === l.teacher_id)?.full_name || 'معلم'}<button type="button" aria-label="إزالة المعلم" onClick={() => removeTeacher(c.id, l.teacher_id)}><Trash2 size={12}/></button></span>)}</span>
+      <select className="role-select" value="" onChange={e => addTeacher(c.id, e.target.value)} aria-label={`تعيين معلم للفصل ${c.name}`}><option value="">+ معلم</option>{teachers.filter(t => !mine.some(l => l.teacher_id === t.id)).map(t => <option key={t.id} value={t.id}>{t.full_name}</option>)}</select>
+      <button type="button" className="section-del" aria-label={`حذف ${c.name}`} onClick={() => del(c)}><Trash2 size={14}/></button></div>; })}{!rows.length && <small>لا توجد فصول. أضف فصلًا ثم عيّن الطلاب والمعلمين.</small>}</div></section>;
 }
 
 function Errors() {
@@ -82,5 +91,5 @@ function Errors() {
 }
 
 export function AdminTools({ role }) {
-  return <>{<Reports/>}{role === 'admin' && <><ClassManager/><Domains/><Errors/><Audit/><Backup/></>}</>;
+  return <>{(role === 'admin' || role === 'moderator') && <Reports/>}{role === 'admin' && <><ClassManager/><Domains/><Errors/><Audit/><Backup/></>}</>;
 }

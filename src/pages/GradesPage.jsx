@@ -9,7 +9,7 @@ export const starterGradeRecords = [];
 export function GradesPage({ user }) {
   const [subjectOptions, setSubjectOptions] = useState([]);
   useEffect(() => { supabase.from('subjects').select('name').order('name').then(({ data }) => setSubjectOptions((data || []).map(r => r.name))); }, []);
-  const isAdmin = user.role === 'admin';
+  const isAdmin = user.role === 'admin' || user.role === 'teacher';
   const [records, setRecords] = useState([]);
   const [studentList, setStudentList] = useState([]);
   const loadGrades = async () => { setRecords(await fetchGrades(user)); };

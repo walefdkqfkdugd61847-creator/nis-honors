@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Swords, Play, SkipForward, Square, Trash2, Timer, Trophy, Users } from 'lucide-react';
+import { SignedImage } from '../components/SignedImage';
 import { supabase } from '../supabase';
 import { listContests, listExamsLite, createContest, contestState, contestJoin, contestAnswer, contestScores, contestAdmin, deleteContest } from '../api';
 
@@ -33,7 +34,7 @@ function Room({ id, user, isAdmin, onBack }) {
       {st.status === 'live' && st.question && <div className="contest-q">
         <div className="contest-meta"><span>السؤال {st.current_q + 1} / {st.total}</span><span className="contest-timer"><Timer size={14}/> {st.seconds_left}ث</span></div>
         <div className="contest-bar"><i style={{ width: `${pct}%`, background: pct < 30 ? '#ef4444' : undefined }}/></div>
-        <h3>{st.question.q}</h3>
+        <h3>{st.question.q}</h3>{st.question.image && <SignedImage path={st.question.image}/>}
         <div className="contest-options">{st.question.options.map((o, i) => { const reveal = st.correct_index !== null && st.correct_index !== undefined; const cls = reveal ? (i === st.correct_index ? 'right' : mine === i ? 'wrong' : '') : (mine === i ? 'picked' : '');
           return <button key={i} className={cls} disabled={isAdmin || !st.joined || mine !== null && mine !== undefined || st.seconds_left <= 0} onClick={() => answer(i)}>{o}</button>; })}</div>
         {!isAdmin && !st.joined && <button onClick={join}>انضمام للمشاركة</button>}

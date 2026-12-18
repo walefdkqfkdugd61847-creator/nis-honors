@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Settings } from 'lucide-react';
 import { supabase } from '../supabase';
 import { GRANTABLE } from '../frames';
+import { uploadFile, safeName } from '../api';
 
-const blankQuestion = () => ({ q: '', options: ['', '', '', ''], answer: 0 });
+const blankQuestion = () => ({ q: '', options: ['', '', '', ''], answer: 0, image: '' });
 const SETUP_HINT = 'تعذر الحفظ. تأكد أنك شغّلت ملف supabase/exams.sql وأن حسابك مدير.';
 
 export function ExamAdmin({ exams, subjects, userId, onChanged }) {
@@ -36,6 +37,26 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
     if (error) return say('error', SETUP_HINT);
     say('ok', 'تم حذف المادة.'); onChanged();
   };
+  const [bank, setBank] = useState([]);
+  const [showBank, setShowBank] = useState(false);
+  const [bankSubject, setBankSubject] = useState('');
+  const loadBank = async () => { const { data } = await supabase.from('question_bank').select('id,subject,q').order('created_at', { ascending: false }).limit(200); setBank(data || []); };
+  useEffect(() => { if (showBank) loadBank(); }, [showBank]);
+  const pickImage = async (i, file) => {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) return say('error', 'الصورة أكبر من 2MB.');
+    const path = `${Date.now()}-${safeName(file.name)}`;
+    const up = await uploadFile('exam-images', path, file);
+    if (up.error) return say('error', 'تعذر رفع الصورة. تأكد من تشغيل supabase/storage2.sql.');
+    setQ(i, { image: path });
+  };
+  const saveToBank = async i => {
+    const q = questions[i]; const opts = q.options.map(o => o.trim());
+    if (!q.q.trim() || opts.some(o => !o)) return say('error', 'أكمل السؤال وخياراته قبل حفظه في البنك.');
+    const { error } = await supabase.from('question_bank').insert({ subject: subject || 'عام', q: { q: q.q.trim(), options: opts, answer: Number(q.answer), ...(q.image ? { image: q.image } : {}) }, created_by: userId });
+    say(error ? 'error' : 'ok', error ? 'تعذر الحفظ في البنك. شغّل supabase/v15.sql.' : 'حُفظ السؤال في بنك الأسئلة.'); if (!error && showBank) loadBank();
+  };
+  const addFromBank = item => { setQuestions(list => [...list.filter(q => q.q.trim() || q.options.some(o => o.trim())), { ...blankQuestion(), ...item.q }]); say('ok', 'أُضيف السؤال من البنك.'); };
   const setQ = (i, patch) => setQuestions(list => list.map((q, k) => k === i ? { ...q, ...patch } : q));
   const setOpt = (i, j, value) => setQuestions(list => list.map((q, k) => k === i ? { ...q, options: q.options.map((o, m) => m === j ? value : o) } : q));
 
@@ -52,7 +73,7 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
       if (!q.q.trim()) return say('error', `اكتب نص السؤال ${i + 1}.`);
       if (opts.some(o => !o)) return say('error', `املأ كل خيارات السؤال ${i + 1}.`);
       if (new Set(opts).size !== opts.length) return say('error', `خيارات السؤال ${i + 1} يجب ألا تتكرر.`);
-      cleaned.push({ q: q.q.trim(), options: opts, answer: Number(q.answer) });
+      cleaned.push({ q: q.q.trim(), options: opts, answer: Number(q.answer), ...(q.image ? { image: q.image } : {}) });
     }
     setBusy(true);
     const { error } = await supabase.from('exams').insert({ title: title.trim(), subject, duration: `${mins} دقائق`, duration_min: mins, reveal_answers: reveal, level, questions: cleaned, created_by: userId, prize_frame: prizeFrame || null, prize_min: Math.min(100, Math.max(1, Number(prizeMin) || 90)) });
@@ -92,9 +113,14 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
         <legend>السؤال {i + 1}</legend>
         <input value={q.q} onChange={e => setQ(i, { q: e.target.value })} placeholder="نص السؤال"/>
         {q.options.map((o, j) => <input key={j} value={o} onChange={e => setOpt(i, j, e.target.value)} placeholder={`الخيار ${String.fromCharCode(65 + j)}`}/>)}
+        <label>صورة للسؤال (اختياري، حتى 2MB){q.image && <small> ✓ مرفوعة</small>}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => pickImage(i, e.target.files?.[0])}/></label>
         <label>الإجابة الصحيحة<select value={q.answer} onChange={e => setQ(i, { answer: Number(e.target.value) })}>{q.options.map((_, j) => <option key={j} value={j}>{String.fromCharCode(65 + j)}</option>)}</select></label>
-        {questions.length > 1 && <button type="button" className="exam-secondary" onClick={() => setQuestions(list => list.filter((_, k) => k !== i))}>حذف السؤال</button>}
+        <div className="exam-admin-actions"><button type="button" className="exam-secondary" onClick={() => saveToBank(i)}>حفظ في بنك الأسئلة</button>{questions.length > 1 && <button type="button" className="exam-secondary" onClick={() => setQuestions(list => list.filter((_, k) => k !== i))}>حذف السؤال</button>}</div>
       </fieldset>)}
+      <div className="exam-admin-actions"><button type="button" className="exam-secondary" onClick={() => setShowBank(v => !v)}>{showBank ? 'إخفاء بنك الأسئلة' : 'إضافة من بنك الأسئلة'}</button></div>
+      {showBank && <div className="bank-panel"><label>المادة<select value={bankSubject} onChange={e => setBankSubject(e.target.value)}><option value="">كل المواد</option>{[...new Set(bank.map(b => b.subject))].map(x => <option key={x}>{x}</option>)}</select></label>
+        {bank.filter(b => !bankSubject || b.subject === bankSubject).map(b => <div className="audit-row" key={b.id}><span>{b.q.q}<small> · {b.subject}</small></span><button type="button" className="exam-secondary" onClick={() => addFromBank(b)}>إضافة</button></div>)}
+        {!bank.length && <div className="empty">البنك فارغ. احفظ أسئلة من النموذج بزر «حفظ في بنك الأسئلة».</div>}</div>}
       <div className="exam-admin-actions">
         <button type="button" className="exam-secondary" onClick={() => setQuestions(list => [...list, blankQuestion()])}><Plus size={15}/> سؤال آخر</button>
         <button type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ الاختبار'}</button>

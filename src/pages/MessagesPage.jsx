@@ -32,7 +32,7 @@ function Chat({ studentId, title, user, staff, onSent, onBack }) {
 }
 
 export function MessagesPage({ user, onRead }) {
-  const staff = user.role === 'admin' || user.role === 'moderator';
+  const staff = ['admin', 'moderator', 'teacher'].includes(user.role);
   const [threads, setThreads] = useState([]);
   const [sel, setSel] = useState(null);
   const loadList = async () => { if (staff) setThreads(await threadList()); };

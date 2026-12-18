@@ -3,7 +3,7 @@ import { Award, GraduationCap, ShieldCheck, FileText } from 'lucide-react';
 import { starterGradeRecords } from './GradesPage';
 
 export function AcademicReportPage({ user, grades = [] }) {
-  const isAdmin = user.role === 'admin';
+  const isAdmin = user.role === 'admin' || user.role === 'teacher';
   const records = grades;
   const studentNames = [...new Set(records.map(item => item.student).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const [selectedStudent, setSelectedStudent] = useState(isAdmin ? (studentNames[0] || '') : (user.name || ''));

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Settings, ShieldCheck, UserRound, LogOut } from 'lucide-react';
 import { supabase } from '../supabase';
 import { getTheme, setTheme } from '../theme';
+import { ParentInvites } from '../components/ParentInvites';
+import { NotificationPrefs } from '../components/NotificationPrefs';
 
 const roleLabel = { admin: 'مدير المنصة', moderator: 'مشرف مراجعة', student: 'طالب' };
 
@@ -78,6 +80,9 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
       </form>
       {note(pwMsg)}
     </section>
+
+    <NotificationPrefs/>
+    {user.role === 'student' && <ParentInvites/>}
 
     <section className="panel exam-admin">
       <div className="panel-title"><div><Settings size={21}/><h2>المظهر والتطبيق</h2></div></div>

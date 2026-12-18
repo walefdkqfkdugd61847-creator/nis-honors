@@ -3,7 +3,7 @@ import { Search, ShieldCheck, Users, Wand2 } from 'lucide-react';
 import { supabase } from '../supabase';
 
 const ERR = 'تعذر تنفيذ العملية. تأكد من تشغيل supabase/v13.sql وأن حسابك مدير.';
-const roleLabel = { student: 'طالب', moderator: 'مشرف', admin: 'مدير' };
+const roleLabel = { student: 'طالب', teacher: 'معلم', parent: 'ولي أمر', moderator: 'مشرف', admin: 'مدير' };
 
 export function StudentManagement() {
   const [rows, setRows] = useState([]);

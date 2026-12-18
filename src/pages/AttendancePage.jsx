@@ -5,7 +5,7 @@ import { supabase } from '../supabase';
 const ST = { present: ['حاضر', '#34d399'], late: ['متأخر', '#fbbf24'], absent: ['غائب', '#f87171'], excused: ['بعذر', '#60a5fa'] };
 const todayCairo = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
-function StaffView() {
+function StaffView({ user }) {
   const [classes, setClasses] = useState([]);
   const [cls, setCls] = useState('');
   const [day, setDay] = useState(todayCairo());
@@ -13,7 +13,10 @@ function StaffView() {
   const [rec, setRec] = useState({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { supabase.from('classes').select('id,name').order('name').then(({ data }) => { setClasses(data || []); if (data?.[0]) setCls(String(data[0].id)); }); }, []);
+  useEffect(() => {
+    const q = user.role === 'teacher' ? supabase.from('teacher_classes').select('classes(id,name)').then(({ data }) => (data || []).map(r => r.classes).filter(Boolean)) : supabase.from('classes').select('id,name').order('name').then(({ data }) => data || []);
+    q.then(list => { setClasses(list); if (list[0]) setCls(String(list[0].id)); });
+  }, []);
   useEffect(() => {
     if (!cls) return;
     (async () => {
@@ -59,9 +62,9 @@ function StudentView({ user }) {
 }
 
 export function AttendancePage({ user }) {
-  const staff = user.role === 'admin' || user.role === 'moderator';
+  const staff = ['admin', 'moderator', 'teacher'].includes(user.role);
   return <div className="exams-page section-page">
     <div className="achievements-heading"><div><span className="eyebrow"><CalendarCheck size={13}/> ATTENDANCE</span><h1>الحضور والغياب</h1><p>{staff ? 'سجّل حضور الفصل اليومي.' : 'سجل حضورك ونسبة انتظامك.'}</p></div><div className="achievements-heading-icon"><CalendarCheck size={36}/></div></div>
-    {staff ? <StaffView/> : <StudentView user={user}/>}
+    {staff ? <StaffView user={user}/> : <StudentView user={user}/>}
   </div>;
 }

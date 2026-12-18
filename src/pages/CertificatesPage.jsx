@@ -7,7 +7,7 @@ export function CertificatesPage({ user, approved = [] }) {
   const certificateData = certificatesFrom(approved);
   const [term, setTerm] = useState('');
   const [selected, setSelected] = useState(null);
-  const mine = certificateData.filter(item => user.role === 'admin' || user.role === 'moderator' || item.recipient.toLowerCase() === (user.name || '').toLowerCase());
+  const mine = certificateData.filter(item => ['admin', 'moderator', 'teacher'].includes(user.role) || item.recipient.toLowerCase() === (user.name || '').toLowerCase());
   const visible = mine.filter(item => `${item.id} ${item.title} ${item.course} ${item.recipient}`.toLowerCase().includes(term.toLowerCase()));
   const [pdfBusy, setPdfBusy] = useState(false);
   const printCertificate = () => window.print();
