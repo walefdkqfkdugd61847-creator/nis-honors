@@ -1,15 +1,20 @@
 import { FramedAvatar } from '../components/FramedAvatar';
 import { PublicProfileModal } from '../components/PublicProfileModal';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchWeekly, fetchClassBoard } from '../api';
 import { Crown, Medal, Search, ShieldCheck, Star, Trophy } from 'lucide-react';
 
 export function HallOfFamePage({ ranking = [] }) {
   const [term, setTerm] = useState('');
-  const ranked = ranking;
+  const [tab, setTab] = useState('general');
+  const [alt, setAlt] = useState([]);
+  useEffect(() => { if (tab === 'weekly') fetchWeekly().then(setAlt); else if (tab === 'class') fetchClassBoard().then(setAlt); }, [tab]);
+  const ranked = tab === 'general' ? ranking : alt;
   const shown = ranked.filter(student => `${student.name} ${student.score}`.toLowerCase().includes(term.toLowerCase()));
   const leaders = ranked.slice(0, 3);
   const [openId, setOpenId] = useState(null);
   return <div className="hall-page">
+    <div className="shop-tabs" style={{ marginBottom: 10 }}>{[['general', 'العام'], ['weekly', 'هذا الأسبوع'], ['class', 'فصلي']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
     <div className="achievements-heading"><div><span className="eyebrow"><Crown size={13}/> HALL OF FAME</span><h1>لوحة شرف NIS</h1><p>نحتفي بالطلاب الأكثر تميزًا في الأداء والإنجاز.</p></div><div className="achievements-heading-icon"><Trophy size={36}/></div></div>
     {leaders.length === 0 && <div className="achievement-no-results">لا توجد درجات مسجلة بعد. سيظهر الترتيب عندما يضيف المدير درجات الطلاب.</div>}
     <section className="hall-podium" aria-label="أفضل ثلاثة طلاب">

@@ -13,6 +13,7 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
   const [subject, setSubject] = useState('');
   const [duration, setDuration] = useState('10');
   const [reveal, setReveal] = useState(false);
+  const [practice, setPractice] = useState(false);
   const [level, setLevel] = useState('متوسط');
   const [prizeFrame, setPrizeFrame] = useState('');
   const [prizeMin, setPrizeMin] = useState('90');
@@ -76,7 +77,7 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
       cleaned.push({ q: q.q.trim(), options: opts, answer: Number(q.answer), ...(q.image ? { image: q.image } : {}) });
     }
     setBusy(true);
-    const { error } = await supabase.from('exams').insert({ title: title.trim(), subject, duration: `${mins} دقائق`, duration_min: mins, reveal_answers: reveal, level, questions: cleaned, created_by: userId, prize_frame: prizeFrame || null, prize_min: Math.min(100, Math.max(1, Number(prizeMin) || 90)) });
+    const { error } = await supabase.from('exams').insert({ title: title.trim(), subject, duration: `${mins} دقائق`, duration_min: mins, reveal_answers: reveal, practice, level, questions: cleaned, created_by: userId, prize_frame: prizeFrame || null, prize_min: Math.min(100, Math.max(1, Number(prizeMin) || 90)) });
     setBusy(false);
     if (error) return say('error', SETUP_HINT);
     setTitle(''); setQuestions([blankQuestion()]); say('ok', 'تمت إضافة الاختبار وسيظهر للطلاب فورًا.'); onChanged();
@@ -106,6 +107,7 @@ export function ExamAdmin({ exams, subjects, userId, onChanged }) {
         <label>المدة (دقائق)<input type="number" min="1" max="300" value={duration} onChange={e => setDuration(e.target.value)}/></label>
         <label>المستوى<select value={level} onChange={e => setLevel(e.target.value)}><option>مبتدئ</option><option>متوسط</option><option>متقدم</option></select></label>
         <label>إظهار الإجابات الصحيحة بعد التسليم<input type="checkbox" checked={reveal} onChange={e => setReveal(e.target.checked)} style={{ width: 22, minHeight: 22 }}/></label>
+        <label>وضع تدريب (بلا حد محاولات ولا جوائز ولا تسجيل نتيجة)<input type="checkbox" checked={practice} onChange={e => setPractice(e.target.checked)} style={{ width: 22, minHeight: 22 }}/></label>
         <label>جائزة البرواز<select value={prizeFrame} onChange={e => setPrizeFrame(e.target.value)}><option value="">بدون جائزة</option>{GRANTABLE.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
         {prizeFrame && <label>أقل نسبة للحصول عليه (%)<input type="number" min="1" max="100" value={prizeMin} onChange={e => setPrizeMin(e.target.value)}/></label>}
       </div>
