@@ -462,3 +462,20 @@ html.light{filter:invert(1) hue-rotate(180deg);background:#fff}
 html.light img,html.light video,html.light .frame,html.light .confetti,html.light .cert-qr,html.light .google-btn svg{filter:invert(1) hue-rotate(180deg)}
 .q-image{display:block;max-width:100%;max-height:240px;margin:10px auto;border-radius:12px;border:1px solid #302a45;object-fit:contain;background:#0d0c1c}
 .bank-panel{display:grid;gap:8px;padding:12px;border:1px dashed #3a3358;border-radius:14px}.bank-panel small{color:#9c98b0}
+
+/* ===== v16 frame fx canvas ===== */
+.frame-fx-canvas{position:absolute;left:50%;top:50%;width:calc(var(--s) * 1.6667);height:calc(var(--s) * 1.6667);transform:translate(-50%,-50%);z-index:4;pointer-events:none}
+
+/* ===== v16 ===== */
+.deal-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border:1px solid #f97316aa;border-radius:16px;background:linear-gradient(90deg,#f9731622,#ef444414);font-size:13px}.deal-banner b{color:#fdba74}.deal-banner s{opacity:.6}.deal-banner strong{color:#fde047}
+.notification-open{min-height:34px;padding:0 12px;border:1px solid #4a3a1a;border-radius:10px;background:#2a1f12;color:#ffdc88;font:700 12px inherit;cursor:pointer}
+.ai-chat .chat-body{max-height:min(58vh,520px)}.ai-quota{margin-inline-start:auto;font-size:12px;color:#9c98b0}
+.ai-welcome{display:grid;justify-items:center;gap:10px;padding:16px 8px;text-align:center;color:#cfcade}.ai-welcome svg{color:#f4c65d}
+.ai-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.ai-chips button{padding:8px 14px;border:1px solid #302a45;border-radius:99px;background:#15142a;color:#e5e1f5;font:600 12px inherit;cursor:pointer}.ai-chips button:hover{border-color:#f4c65d88}
+.ai-reply{max-width:92%}.ai-reply p{margin:0 0 8px}.ai-reply ul,.ai-reply ol{margin:4px 0 8px;padding-inline-start:20px}.ai-reply li{margin:3px 0;font-size:14px;line-height:1.8}.ai-reply h4{margin:8px 0 4px;color:#ffdc88}.ai-reply code{padding:1px 6px;border-radius:6px;background:#0d0c1c;color:#a7f3d0;direction:ltr;display:inline-block}
+.ai-typing{display:flex;gap:5px;align-items:center;width:64px;padding:12px}.ai-typing i{width:8px;height:8px;border-radius:50%;background:#c8a2ff;animation:atw 1s ease-in-out infinite}.ai-typing i:nth-child(2){animation-delay:.18s}.ai-typing i:nth-child(3){animation-delay:.36s}
+
+/* ===== v16 fix: admin/secondary buttons had no background (white-on-white). Zero-specificity defaults so any specific rule still wins. */
+:where(.exam-admin, .exam-admin-actions, .section-actions, .section-card, .audit-row, .bank-panel, .contest-center, .contest-q, .chat-head, .panel-title, .profile-modal, .frame-modal) button:where(:not([class*="section-del"]):not([class*="certificate-modal-close"])){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid #4a3a1a;border-radius:12px;background:#2a1f12;color:#ffdc88;font:700 13px inherit;cursor:pointer}
+:where(.exam-secondary){background:#ffffff12;border-color:#3a3358;color:#e5e1f5}
+:where(.exam-admin, .exam-admin-actions, .section-actions, .audit-row, .bank-panel) button:disabled{opacity:.45;cursor:not-allowed}

@@ -41,3 +41,21 @@ export async function uploadFile(bucket, path, file) { const { error } = await s
 export async function signedUrl(bucket, path) { const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300); return error ? null : data.signedUrl; }
 export async function removeFile(bucket, path) { await supabase.storage.from(bucket).remove([path]); }
 export async function reportItem(kind, targetId, reason) { const { error } = await supabase.from('reports').insert({ reporter_id: (await supabase.auth.getUser()).data.user?.id, kind, target_id: targetId, reason }); return !error; }
+
+// ---- AI tutor
+export async function askAi(messages) {
+  const { data, error } = await supabase.functions.invoke('ask-ai', { body: { messages } });
+  if (error) { let code = 'net'; try { code = (await error.context.json()).error || code; } catch { /* ignore */ } return { error: code }; }
+  return data?.reply ? data : { error: 'model_error' };
+}
+export const aiStatus = async () => (await rpc('ai_status')).data || null;
+export const aiClear = () => rpc('ai_clear_history');
+export async function aiHistory() { const { data } = await supabase.from('ai_messages').select('role,content').order('created_at', { ascending: false }).limit(40); return (data || []).reverse(); }
+
+// ---- boards / deals
+const colors2 = ['violet', 'blue', 'pink', 'teal', 'orange'];
+const shape = (r, i, score, points) => ({ id: r.student_id, frame: r.equipped_frame || 'basic', rank: i + 1, name: r.student_name, score, points, avatar: (r.student_name || '?').trim()[0].toUpperCase(), color: colors2[i % colors2.length] });
+export async function fetchWeekly() { const { data, error } = await supabase.rpc('weekly_leaderboard'); return error ? [] : data.map((r, i) => shape(r, i, `${Number(r.xp)} XP`, 0)); }
+export async function fetchClassBoard() { const { data, error } = await supabase.rpc('class_leaderboard'); return error ? [] : data.map((r, i) => shape(r, i, `${Number(r.avg).toFixed(1)}%`, Number(r.approved_count))); }
+export const shopDeal = async () => (await rpc('shop_deal')).data || null;
+export async function myPurchases() { const { data } = await supabase.from('purchases').select('item_id,cost,created_at').order('created_at', { ascending: false }).limit(30); return data || []; }
