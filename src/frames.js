@@ -18,9 +18,6 @@ export const FRAMES = [
   { id: 'storm', name: 'العاصفة', rarity: 'ملحمي', how: 'اشتره من المتجر', shop: true },
   { id: 'dragon', name: 'التنين', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
   { id: 'void', name: 'الفراغ', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
-  { id: 'angel', name: 'الملاك', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
-  { id: 'samurai', name: 'الساموراي', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
-  { id: 'quantum', name: 'الكمّ', rarity: 'أسطوري', how: 'اشتره من المتجر', shop: true },
   { id: 'champion', name: 'بطل المنصة', rarity: 'خاص', how: 'يظهر تلقائيًا لصاحب المركز الأول', special: true },
   { id: 'admin', name: 'مدير المنصة', rarity: 'خاص', how: 'مخصص لمدير المنصة', special: true },
 ];
