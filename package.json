@@ -1,15 +1,13 @@
 {
   "name": "nis-honors",
   "private": true,
-  "version": "16.0.0",
+  "version": "15.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "lab": "vite build --config vite.lab.config.js",
-    "smoke": "vite build --config vite.smoke.config.js"
+    "test": "vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
