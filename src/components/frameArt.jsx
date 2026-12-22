@@ -15,14 +15,6 @@ const circlePath = r => `M${100 - r},100 a${r},${r} 0 1,1 ${2 * r},0 a${r},${r} 
 const Orbs = ({ r = 76, n = 2, dur = 5, color = '#fff', size = 4.2 }) => (reduced ? null : <>{R(n, i => <g key={i}>{[0, 1, 2, 3].map(t => <circle key={t} r={Math.max(1, size - t * 0.9)} fill={color} opacity={1 - t * 0.24}><animateMotion dur={`${dur}s`} begin={`${-((i * dur) / n) - t * 0.07}s`} repeatCount="indefinite" path={circlePath(r)}/></circle>)}</g>)}</>);
 const Shock = ({ c = '#fff', r = 66, w = 2 }) => <>{[0, 1].map(k => <circle key={k} className="a-shock" style={{ animationDelay: `${-k * 1.4}s` }} cx="100" cy="100" r={r} fill="none" stroke={c} strokeWidth={w}/>)}</>;
 const Suck = ({ n = 8, c = '#c4b5fd', dur = 3.6 }) => (reduced ? null : <>{R(n, i => { const [x, y] = pol(94, i * (360 / n) + 7); return <circle key={i} r="2.2" fill={c}><animateMotion dur={`${dur + (i % 3) * 0.5}s`} begin={`${-i * 0.5}s`} repeatCount="indefinite" path={`M${x.toFixed(1)},${y.toFixed(1)} L100,100`}/><animate attributeName="opacity" values="0;1;0" dur={`${dur + (i % 3) * 0.5}s`} begin={`${-i * 0.5}s`} repeatCount="indefinite"/></circle>; })}</>);
-const Glint = ({ r = 65, w = 2.6, c = '#fff', dur = 5 }) => <g className="a-spin" style={{ '--t': `${dur}s` }}><circle cx="100" cy="100" r={r} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeDasharray={`${r * 0.55} ${r * 6}`} opacity=".75"/><circle cx="100" cy="100" r={r} fill="none" stroke={c} strokeWidth={w * 0.55} strokeLinecap="round" strokeDasharray={`${r * 0.2} ${r * 6}`} strokeDashoffset={-r * 2.4} opacity=".55"/></g>;
-const ACCENT = { basic: '#f4c65d', neon: '#22d3ee', fire: '#f97316', ice: '#7dd3fc', emerald: '#34d399', galaxy: '#a78bfa', royal: '#f59e0b', rainbow: '#ec4899', lightning: '#facc15', sunset: '#fb7185', ocean: '#38bdf8', shadow: '#a78bfa', diamond: '#bfdbfe', phoenix: '#f97316', champion: '#ffd76b', admin: '#ff3d6e', dragon: '#ef4444', cyber: '#22d3ee', storm: '#60a5fa', void: '#c084fc', angel: '#fde68a', samurai: '#fb7185', quantum: '#22d3ee' };
-const GLINT = new Set(['basic', 'royal', 'champion', 'diamond', 'dragon', 'phoenix', 'admin', 'sunset', 'emerald', 'galaxy', 'lightning', 'ice', 'angel', 'samurai', 'fire']);
-const TierDecor = ({ tier, c }) => (tier < 2 ? null : <>
-  <circle className="a-spin a-rev" style={{ '--t': '26s' }} cx="100" cy="100" r="93" fill="none" stroke={c} strokeWidth="1.4" strokeDasharray="3 9" strokeLinecap="round" opacity=".8"/>
-  {tier >= 3 && <><circle cx="100" cy="100" r="96" fill="none" stroke={c} strokeWidth=".8" opacity=".5"/>
-    <g className="a-spin" style={{ '--t': '18s' }}>{R(8, i => <path key={i} d="M100,2 L104,8 L100,14 L96,8Z" transform={`rotate(${i * 45} 100 100)`} fill={c} stroke="#fff" strokeWidth=".7"/>)}</g></>}
-</>);
 const FLAME = 'M100,36 C91,27 94,17 100,4 C106,17 109,27 100,36Z';
 const BOLT = 'M100,36 L93,21 L101,21 L94,5 L109,24 L101,24 L107,36Z';
 const CROWN = 'M70,40 L74,16 L87,29 L100,8 L113,29 L126,16 L130,40Z';
@@ -144,29 +136,13 @@ function art(id, u) {
       <g transform="rotate(-18 100 100)"><ellipse cx="100" cy="100" rx="92" ry="24" fill="none" stroke="#a855f7" strokeWidth="9" opacity=".25" style={{ filter: 'blur(3px)' }}/><ellipse className="a-dash" cx="100" cy="100" rx="92" ry="24" fill="none" stroke={g} strokeWidth="4" strokeDasharray="70 22 20 22"/><ellipse className="a-dash a-dash-r" cx="100" cy="100" rx="84" ry="19" fill="none" stroke="#fde68a" strokeWidth="1.6" strokeDasharray="6 12" opacity=".8"/></g>
       <circle cx="100" cy="100" r="64" fill="none" stroke="#000" strokeWidth="9"/><circle className="a-pulse" cx="100" cy="100" r="67" fill="none" stroke="#c084fc" strokeWidth="2.4"/>
       <Suck/><Shock c="#a855f7"/></>];
-    case 'angel': return [<><linearGradient id={`${u}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset=".6" stopColor="#fff7d6"/><stop offset="1" stopColor="#fde68a"/></linearGradient><linearGradient id={`${u}h`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#f4c65d"/><stop offset=".5" stopColor="#fff7d6"/><stop offset="1" stopColor="#f4c65d"/></linearGradient></>, <>
-      <Wings fill={g} stroke="#e7d9a8" n={9}/>
-      <circle cx="100" cy="100" r="64" fill="none" stroke={g} strokeWidth="4"/><circle cx="100" cy="100" r="70" fill="none" stroke="#fff7d6" strokeWidth="1" strokeDasharray="1 7" strokeLinecap="round"/>
-      <g className="a-pulse-s"><ellipse cx="100" cy="17" rx="27" ry="7.5" fill="none" stroke="#fde68a" strokeWidth="7" opacity=".35" style={{ filter: 'blur(3px)' }}/><ellipse cx="100" cy="17" rx="27" ry="7.5" fill="none" stroke={`url(#${u}h)`} strokeWidth="3.6"/></g>
-      {R(6, i => { const [x, y] = pol(84, i * 60 + 20); return <Sparkle key={i} x={x} y={y} s={5} i={i} fill="#fff7d6"/>; })}</>];
-    case 'samurai': return [<><linearGradient id={`${u}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fecdd3"/><stop offset=".5" stopColor="#e11d48"/><stop offset="1" stopColor="#4c0519"/></linearGradient><linearGradient id={`${u}s`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#94a3b8"/><stop offset=".5" stopColor="#f8fafc"/><stop offset="1" stopColor="#94a3b8"/></linearGradient></>, <>
-      {[-42, 42].map(a => <g key={a} transform={`rotate(${a} 100 100)`}><path d="M94.5,2 L105.5,2 L107,148 L93,148Z" fill={`url(#${u}s)`} stroke="#475569" strokeWidth="1"/><path d="M99.2,4 L100.8,4 L100.8,146 L99.2,146Z" fill="#fff" opacity=".7"/><rect x="92" y="146" width="16" height="5" rx="2" fill="#f4c65d"/><rect x="96.5" y="151" width="7" height="40" rx="2" fill="#450a0a" stroke="#fb7185" strokeWidth=".8"/>{R(6, i => <line key={i} x1="96.5" x2="103.5" y1={156 + i * 6} y2={160 + i * 6} stroke="#fb7185" strokeWidth="1"/>)}</g>)}
-      <polygon className="a-spin a-rev" style={{ '--t': '70s' }} points={spikes(14, 70, 82)} fill="#7f1d1d" stroke="#fb7185" strokeWidth="1" strokeLinejoin="round"/>
-      <circle cx="100" cy="100" r="66" fill="none" stroke="#2a0a10" strokeWidth="9"/><circle cx="100" cy="100" r="66" fill="none" stroke={g} strokeWidth="5"/>
-      {R(4, i => { const [x, y] = pol(66, i * 90 + 45); return <circle key={i} cx={x} cy={y} r="3.6" fill="#f4c65d" stroke="#fff6" strokeWidth=".8"/>; })}</>];
-    case 'quantum': return [<linearGradient id={`${u}g`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#22d3ee"/><stop offset=".5" stopColor="#a78bfa"/><stop offset="1" stopColor="#4ade80"/></linearGradient>, <>
-      <circle cx="100" cy="100" r="65" fill="none" stroke={g} strokeWidth="3.4"/>
-      <circle className="a-spin" style={{ '--t': '12s' }} cx="100" cy="100" r="72" fill="none" stroke="#22d3ee" strokeWidth="1.4" strokeDasharray="2 10" strokeLinecap="round"/>
-      <circle className="a-spin a-rev" style={{ '--t': '20s' }} cx="100" cy="100" r="80" fill="none" stroke="#a78bfa" strokeWidth="1" strokeDasharray="14 8 2 8"/>
-      {R(6, i => { const [x, y] = pol(65, i * 60); return <circle key={i} className="a-tw" style={dl(i, 0.3)} cx={x} cy={y} r="3" fill="#fff" stroke="#22d3ee" strokeWidth="1.2"/>; })}
-      <Shock c="#a78bfa"/></>];
     default: return [null, null];
   }
 }
 
-export function FrameArt({ id, tier = 1 }) {
+export function FrameArt({ id }) {
   const u = useId().replace(/:/g, '');
   const [defs, body] = art(id, u);
   // Crown/shared gradient uses `${u}g`; make sure it exists for frames that draw a Crown with the gold gradient.
-  return <svg className="frame-art" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs>{defs}</defs>{body}{GLINT.has(id) && <Glint r={id === 'diamond' ? 72 : 65} c={id === 'ice' || id === 'angel' ? '#fff' : '#fff'}/>}<TierDecor tier={tier} c={ACCENT[id] || '#f4c65d'}/></svg>;
+  return <svg className="frame-art" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs>{defs}</defs>{body}</svg>;
 }

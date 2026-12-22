@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { supabase } from '../supabase';
 import { FramedAvatar, Tilt } from './FramedAvatar';
 import { BadgeGrid } from './Badges';
-import { levelFor, tierOfXp } from '../derive';
+import { levelFor } from '../derive';
 
 export function PublicProfileModal({ userId, onClose }) {
   const [p, setP] = useState(undefined);
@@ -15,7 +15,7 @@ export function PublicProfileModal({ userId, onClose }) {
       {p === undefined && <p>جارٍ التحميل…</p>}
       {p === null && <p>تعذر عرض هذا الملف.</p>}
       {p && <>
-        <Tilt><FramedAvatar frame={p.frame} size={110} tier={p.role === 'admin' ? 3 : tierOfXp(p.xp)} label={(p.name || '?').trim()[0].toUpperCase()}/></Tilt>
+        <Tilt><FramedAvatar frame={p.frame} size={110} label={(p.name || '?').trim()[0].toUpperCase()}/></Tilt>
         <h2>{p.name}</h2>
         {p.title && <span className="user-title">{p.title}</span>}
         <p>{p.role === 'admin' ? 'مدير المنصة' : p.role === 'moderator' ? 'مشرف' : `المستوى ${lv.level}`}{p.class ? ` · ${p.class}` : ''} · {p.xp} XP · {p.approved} إنجاز معتمد</p>

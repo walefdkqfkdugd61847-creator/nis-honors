@@ -1,13 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FrameArt } from './frameArt';
-import { attachFx } from './frameFx';
 
 // Animations only run while the avatar is on screen (keeps phones smooth).
-export function FramedAvatar({ frame = 'basic', size = 64, label = '?', tier = 1, fx }) {
+export function FramedAvatar({ frame = 'basic', size = 64, label = '?' }) {
   const ref = useRef(null);
-  const canvas = useRef(null);
-  const handle = useRef(null);
-  const wantFx = fx ?? size >= 64;
   const [live, setLive] = useState(true);
   useEffect(() => {
     const el = ref.current;
@@ -16,15 +12,8 @@ export function FramedAvatar({ frame = 'basic', size = 64, label = '?', tier = 1
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  useEffect(() => {
-    if (!wantFx || !canvas.current) return undefined;
-    handle.current = attachFx(canvas.current, { frame, tier, size });
-    return () => { handle.current?.destroy(); handle.current = null; };
-  }, [frame, tier, size, wantFx]);
-  useEffect(() => { handle.current?.setActive(live); }, [live]);
-  return <span ref={ref} className={`frame frame-${frame}`} data-live={live ? '1' : '0'} data-tier={tier} style={{ '--s': `${size}px` }} aria-hidden="true">
-    <FrameArt id={frame} tier={tier}/>
-    {wantFx && <canvas ref={canvas} className="frame-fx-canvas"/>}
+  return <span ref={ref} className={`frame frame-${frame}`} data-live={live ? '1' : '0'} style={{ '--s': `${size}px` }} aria-hidden="true">
+    <FrameArt id={frame}/>
     <span className="frame-core">{label}</span>
   </span>;
 }
