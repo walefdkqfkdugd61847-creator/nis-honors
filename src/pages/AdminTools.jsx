@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Flag, History, DatabaseBackup, Trash2, Globe, Layers, Bug } from 'lucide-react';
+import { Flag, History, DatabaseBackup, Trash2, Globe, Layers, Bug } from 'lucide-react';
 import { supabase } from '../supabase';
 
 const actionText = { mark_attendance: 'تسجيل حضور', set_role: 'تغيير دور', suspend: 'إيقاف حساب', activate: 'تفعيل حساب', import_grades: 'استيراد درجات', delete_account: 'حذف حساب' };
@@ -90,20 +90,6 @@ function Errors() {
       {!rows.length && <div className="empty">لا توجد أخطاء مسجلة. 🎉</div>}</div></section>;
 }
 
-function AiSettings() {
-  const [on, setOn] = useState(true); const [lim, setLim] = useState(20); const [msg, setMsg] = useState('');
-  useEffect(() => { supabase.from('app_settings').select('key,value').in('key', ['ai_enabled', 'ai_daily_limit']).then(({ data }) => { (data || []).forEach(r => { if (r.key === 'ai_enabled') setOn(r.value === true); else setLim(Number(r.value)); }); }); }, []);
-  const save = async () => {
-    const n = Math.max(1, Math.min(200, Number(lim) || 20));
-    const { error } = await supabase.from('app_settings').upsert([{ key: 'ai_enabled', value: on }, { key: 'ai_daily_limit', value: n }], { onConflict: 'key' });
-    setMsg(error ? 'تعذر الحفظ. شغّل supabase/v16.sql.' : 'تم الحفظ.'); setLim(n);
-  };
-  return <section className="panel exam-admin"><div className="panel-title"><div><Bot size={20}/><h2>المساعد الذكي</h2></div></div>
-    <label style={{ display: 'flex', gap: 10, alignItems: 'center' }}><input type="checkbox" checked={on} onChange={e => setOn(e.target.checked)} style={{ width: 22, minHeight: 22 }}/> تفعيل المساعد للجميع</label>
-    <label>الحد اليومي لكل طالب (المعلمون والمشرفون ×3)<input type="number" min="1" max="200" value={lim} onChange={e => setLim(e.target.value)}/></label>
-    {msg && <div className="achievement-demo-note">{msg}</div>}<div className="exam-admin-actions"><button type="button" onClick={save}>حفظ</button></div></section>;
-}
-
 export function AdminTools({ role }) {
-  return <>{(role === 'admin' || role === 'moderator') && <Reports/>}{role === 'admin' && <><AiSettings/><ClassManager/><Domains/><Errors/><Audit/><Backup/></>}</>;
+  return <>{(role === 'admin' || role === 'moderator') && <Reports/>}{role === 'admin' && <><ClassManager/><Domains/><Errors/><Audit/><Backup/></>}</>;
 }

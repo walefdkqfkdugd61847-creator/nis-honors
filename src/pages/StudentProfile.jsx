@@ -1,4 +1,4 @@
-import { achievementsFrom, levelFor, same, tierOfLevel } from '../derive';
+import { achievementsFrom, levelFor, same } from '../derive';
 import { FramedAvatar } from '../components/FramedAvatar';
 import { MyBadges } from '../components/Badges';
 import { GradeTrend } from '../components/GradeTrend';
@@ -17,7 +17,7 @@ export function StudentProfile({ user, approved = [], grades = [], bonusXp = 0, 
   return <div className="student-profile-page">
     <section className="student-profile-hero">
       <div className="student-profile-orbit">✦</div>
-      <div className="frame-wrap-hero"><FramedAvatar frame={frame} size={104} tier={user.role === 'admin' ? 3 : tierOfLevel(lv.level)} label={initials || 'N'}/></div>
+      <div className="frame-wrap-hero"><FramedAvatar frame={frame} size={104} label={initials || 'N'}/></div>
       <div className="student-profile-identity"><span className="eyebrow"><GraduationCap size={13}/> STUDENT IDENTITY</span><h1>{displayName}</h1><p>{isAdmin ? 'مدير المنصة' : 'طالب · NIS Honors Community'}</p><div className="profile-chips"><span><ShieldCheck size={13}/> حساب موثّق</span><span><CalendarDays size={13}/> عضو منذ ديسمبر 2026</span></div></div>
       <div className="profile-level-badge"><Gem size={26}/><b>{lv.level}</b><span>LEVEL</span></div>
     </section>
