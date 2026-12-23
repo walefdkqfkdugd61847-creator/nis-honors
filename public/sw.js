@@ -1,5 +1,5 @@
 // NIS HONORS service worker: caches the app shell only. Never touches API/Supabase requests.
-const CACHE = 'nis-honors-v15';
+const CACHE = 'nis-honors-v16-1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -14,7 +14,12 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.startsWith('/assets/')) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })));
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      const type = res.headers.get('content-type') || '';
+      // Cache only real static assets: an SPA fallback (HTML) or a 404 for a missing hashed file must never be cached.
+      if (res.ok && /javascript|css|font|image|wasm/.test(type)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    })));
   }
 });
 
