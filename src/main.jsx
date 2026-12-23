@@ -19,6 +19,7 @@ const render = () => {
   root.render(<ErrorBoundary>{code ? <VerifyPage code={code}/> : h === '#privacy' ? <PrivacyPage/> : h === '#terms' ? <TermsPage/> : <App/>}</ErrorBoundary>);
 };
 render();
+setTimeout(() => { try { sessionStorage.removeItem('nis-chunk-retry'); } catch { /* ignore */ } }, 8000);
 window.addEventListener('hashchange', () => window.location.reload());
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

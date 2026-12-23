@@ -10,7 +10,7 @@ const mapRequest = r => ({
 });
 export async function fetchRequests() {
   const { data, error } = await supabase.from('achievement_requests').select('*').order('created_at', { ascending: false }).limit(500);
-  return error ? [] : data.map(mapRequest);
+  return error || !data ? [] : data.map(mapRequest);
 }
 export async function submitRequest(user, item) {
   const { error } = await supabase.from('achievement_requests').insert({
@@ -33,7 +33,7 @@ const mapGrade = (g, user) => ({
 });
 export async function fetchGrades(user) {
   const { data, error } = await supabase.from('grades').select('*').order('created_at', { ascending: false }).limit(2000);
-  return error ? [] : data.map(g => mapGrade(g, user));
+  return error || !data ? [] : data.map(g => mapGrade(g, user));
 }
 export async function addGrade({ studentId, studentName, subject, term, score, maxScore }) {
   const { error } = await supabase.from('grades').insert({ student_id: studentId, student_name: studentName, subject, term, score, max_score: maxScore });
@@ -49,7 +49,7 @@ export async function deleteGradeRow(id) {
 }
 export async function fetchStudentList() {
   const { data, error } = await supabase.from('profiles').select('id, full_name').eq('role', 'student').order('full_name');
-  return error ? [] : data.map(p => ({ id: p.id, name: p.full_name }));
+  return error || !data ? [] : data.map(p => ({ id: p.id, name: p.full_name }));
 }
 const colors = ['violet', 'blue', 'pink', 'teal', 'orange'];
 export async function fetchRanking() {
