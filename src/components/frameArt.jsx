@@ -20,6 +20,7 @@ const ACCENT = { basic: '#f4c65d', neon: '#22d3ee', fire: '#f97316', ice: '#7dd3
 const GLINT = new Set(['basic', 'royal', 'champion', 'diamond', 'dragon', 'phoenix', 'admin', 'sunset', 'emerald', 'galaxy', 'lightning', 'ice', 'angel', 'samurai', 'fire']);
 const TierDecor = ({ tier, c }) => (tier < 2 ? null : <>
   <circle className="a-spin a-rev" style={{ '--t': '26s' }} cx="100" cy="100" r="93" fill="none" stroke={c} strokeWidth="1.4" strokeDasharray="3 9" strokeLinecap="round" opacity=".8"/>
+  {tier >= 4 && <circle className="a-spin a-hue" style={{ '--t': '34s' }} cx="100" cy="100" r="98.5" fill="none" stroke="#ff3d6e" strokeWidth="1.6" strokeDasharray="22 8 4 8"/>}
   {tier >= 3 && <><circle cx="100" cy="100" r="96" fill="none" stroke={c} strokeWidth=".8" opacity=".5"/>
     <g className="a-spin" style={{ '--t': '18s' }}>{R(8, i => <path key={i} d="M100,2 L104,8 L100,14 L96,8Z" transform={`rotate(${i * 45} 100 100)`} fill={c} stroke="#fff" strokeWidth=".7"/>)}</g></>}
 </>);

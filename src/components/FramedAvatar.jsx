@@ -22,7 +22,10 @@ export function FramedAvatar({ frame = 'basic', size = 64, label = '?', tier = 1
     return () => { handle.current?.destroy(); handle.current = null; };
   }, [frame, tier, size, wantFx]);
   useEffect(() => { handle.current?.setActive(live); }, [live]);
-  return <span ref={ref} className={`frame frame-${frame}`} data-live={live ? '1' : '0'} data-tier={tier} style={{ '--s': `${size}px` }} aria-hidden="true">
+  const frac = e => { const r = canvas.current?.getBoundingClientRect(); return r ? [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height] : null; };
+  const onDown = e => { const f = frac(e); if (f) handle.current?.poke(f[0], f[1]); };
+  const onMove = e => { if (e.pointerType === 'mouse' || e.buttons) { const f = frac(e); if (f) handle.current?.hover(f[0], f[1]); } };
+  return <span ref={ref} onPointerDown={wantFx ? onDown : undefined} onPointerMove={wantFx ? onMove : undefined} onPointerLeave={wantFx ? () => handle.current?.hover(null) : undefined} className={`frame frame-${frame}`} data-live={live ? '1' : '0'} data-tier={tier} style={{ '--s': `${size}px` }} aria-hidden="true">
     <FrameArt id={frame} tier={tier}/>
     {wantFx && <canvas ref={canvas} className="frame-fx-canvas"/>}
     <span className="frame-core">{label}</span>
