@@ -1,7 +1,7 @@
 {
   "name": "nis-honors",
   "private": true,
-  "version": "16.1.0",
+  "version": "17.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "test": "vitest run",
     "lab": "vite build --config vite.lab.config.js",
     "smoke": "vite build --config vite.smoke.config.js",
-    "smoke:app": "vite build --config vite.appsmoke.config.js"
+    "smoke:app": "vite build --config vite.appsmoke.config.js",
+    "crawl": "node tools/crawl.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -22,7 +23,9 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "puppeteer-core": "^26.3.0",
     "vite": "^6.0.5",
     "vitest": "^5.1.2"
   }
