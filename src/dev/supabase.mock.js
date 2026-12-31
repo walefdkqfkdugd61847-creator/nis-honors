@@ -28,6 +28,22 @@ export const fixtures = {
 };
 const BROKEN = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').get('broken'); // __BROKEN__ : 1 = every call errors (missing tables/RPCs), 2 = data null without error
 const fail = BROKEN === '1' ? { data: null, error: { message: 'relation does not exist', code: '42P01' } } : { data: null, error: null };
+
+// ---- v17 fixtures ----
+fixtures.timetable = [
+  { id: 1, class_id: 1, weekday: 0, period: 1, subject: 'رياضيات', teacher_name: 'أ. هبة', room: '101', start_time: '08:00:00', end_time: '08:45:00' },
+  { id: 2, class_id: 1, weekday: 1, period: 2, subject: 'علوم', teacher_name: 'أ. سامي', room: '203', start_time: '09:00:00', end_time: '09:45:00' }];
+fixtures.polls = [{ id: 1, title: 'هل تفضّل رحلة علمية؟', options: ['نعم', 'لا', 'لا أهتم'], audience: 'all', class_id: null, closes_at: new Date(Date.now() + 2 * 864e5).toISOString(), created_by: 'u9' }];
+fixtures.roster = [{ email: 'a@x.com' }];
+fixtures.academic_years = [{ id: 1, label: '2025/2026' }];
+fixtures.grades_archive = [{ year_id: 1, subject: 'رياضيات', score: 18, max_score: 20, student_id: 'u1' }];
+Object.assign(fixtures.rpc, {
+  week_summary: { student: 'سارة', grades: [{ subject: 'رياضيات', score: 9, max: 10 }], attendance: { present: 4, late: 1, absent: 0, excused: 0 }, approved: 1, homework_graded: [{ title: 'تقرير', score: 8, max: 10 }], homework_due: 2 },
+  poll_results: { counts: [5, 2, 1], total: 8, my_vote: 0, closed: false }, my_children: [{ id: 'k1', name: 'سارة أحمد', class: '1/أ', class_id: 1 }],
+  qr_token: { token: 'abcdef0123', active: true }, open_qr_session: { id: 7 }, close_qr_session: null, qr_checkin: { ok: true, status: 'present' },
+  my_badges: [{ id: 'first', name: 'الخطوة الأولى', desc: 'أول إنجاز', earned: true }], import_roster: { inserted: 1, applied_to_existing: 0, errors: [] }, archive_year: { year_id: 1, grades: 5, attendance: 9, moved: 3 },
+});
+
 const builder = table => {
   if (BROKEN) { const b = { then: (ok, no) => Promise.resolve(fail).then(ok, no) }; ['select', 'eq', 'in', 'order', 'limit', 'gte', 'gt', 'lt', 'neq', 'ilike', 'is', 'range'].forEach(m => { b[m] = () => b; }); ['insert', 'update', 'delete', 'upsert'].forEach(m => { b[m] = () => Promise.resolve(fail); }); b.maybeSingle = b.single = () => Promise.resolve(fail); return b; }
   const res = { data: fixtures[table] ?? [], error: null, count: (fixtures[table] ?? []).length };
