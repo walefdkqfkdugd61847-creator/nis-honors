@@ -28,12 +28,37 @@ export function cleanHistory(raw: unknown): Msg[] {
   return out;
 }
 
-export function buildAnthropicBody(history: Msg[], model: string) {
-  return { model, max_tokens: 900, system: SYSTEM_PROMPT, messages: history };
+export const QUIZ_PROMPT = `أنت مساعد لمعلّم يُعدّ أسئلة اختيار من متعدد. أنشئ الأسئلة من النص المعطى فقط ولا تضف معلومات من خارجه.
+أعد JSON فقط، وهو مصفوفة كائنات بالشكل: {"q":"نص السؤال","options":["أ","ب","ج","د"],"answer":0}
+- 4 خيارات مختلفة بالضبط، والخيارات الخاطئة معقولة وليست سخيفة.
+- answer هو رقم الخيار الصحيح من 0 إلى 3، وغيّر موضع الإجابة الصحيحة بين الأسئلة.
+- بدون أي نص أو شرح أو علامات ماركداون خارج الـ JSON.`;
+
+export type QuizQ = { q: string; options: string[]; answer: number };
+export function parseQuiz(text: string, max = 10): QuizQ[] {
+  const a = text.indexOf('['), b = text.lastIndexOf(']');
+  if (a < 0 || b <= a) return [];
+  let raw: unknown;
+  try { raw = JSON.parse(text.slice(a, b + 1)); } catch { return []; }
+  if (!Array.isArray(raw)) return [];
+  const out: QuizQ[] = [];
+  for (const it of raw as any[]) {
+    if (!it || typeof it.q !== 'string' || !Array.isArray(it.options) || it.options.length !== 4) continue;
+    const options = it.options.map((o: unknown) => (typeof o === 'string' ? o.trim() : ''));
+    if (options.some((o: string) => !o) || new Set(options).size !== 4) continue;
+    if (!Number.isInteger(it.answer) || it.answer < 0 || it.answer > 3 || !it.q.trim()) continue;
+    out.push({ q: it.q.trim().slice(0, 300), options: options.map((o: string) => o.slice(0, 160)), answer: it.answer });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export function buildAnthropicBody(history: Msg[], model: string, mode: 'chat' | 'quiz' = 'chat') {
+  return mode === 'quiz' ? { model, max_tokens: 2200, system: QUIZ_PROMPT, messages: history } : { model, max_tokens: 900, system: SYSTEM_PROMPT, messages: history };
 }
 
 export type Deps = {
-  beginAi: () => Promise<{ ok: boolean; error?: string; remaining?: number; limit?: number }>;
+  beginAi: (mode: 'chat' | 'quiz') => Promise<{ ok: boolean; error?: string; remaining?: number; limit?: number }>;
   callModel: (body: ReturnType<typeof buildAnthropicBody>) => Promise<{ text?: string; error?: string }>;
   saveMessages: (userText: string, assistantText: string) => Promise<void>;
   model: string;
@@ -41,16 +66,18 @@ export type Deps = {
 
 export async function handleAsk(input: { hasAuth: boolean; body: any }, deps: Deps): Promise<{ status: number; json: Record<string, unknown> }> {
   if (!input.hasAuth) return { status: 401, json: { error: 'unauthorized' } };
-  const history = cleanHistory(input.body?.messages);
+  const mode: 'chat' | 'quiz' = input.body?.mode === 'quiz' ? 'quiz' : 'chat';
+  const history = mode === 'quiz' ? cleanHistory(input.body?.messages).slice(-1) : cleanHistory(input.body?.messages);
   const last = history[history.length - 1];
   if (!last || last.role !== 'user') return { status: 400, json: { error: 'bad_request' } };
-  const gate = await deps.beginAi();
+  const gate = await deps.beginAi(mode);
   if (!gate.ok) {
     const map: Record<string, number> = { limit: 429, disabled: 503, forbidden: 403 };
     return { status: map[gate.error ?? ''] ?? 403, json: { error: gate.error ?? 'forbidden', limit: gate.limit } };
   }
-  const res = await deps.callModel(buildAnthropicBody(history, deps.model));
+  const res = await deps.callModel(buildAnthropicBody(history, deps.model, mode));
   if (res.error || !res.text) return { status: 502, json: { error: 'model_error' } };
+  if (mode === 'quiz') { const questions = parseQuiz(res.text); return questions.length ? { status: 200, json: { questions, remaining: gate.remaining, limit: gate.limit } } : { status: 502, json: { error: 'bad_quiz' } }; }
   try { await deps.saveMessages(last.content, res.text); } catch { /* history is best-effort */ }
   return { status: 200, json: { reply: res.text, remaining: gate.remaining, limit: gate.limit } };
 }
