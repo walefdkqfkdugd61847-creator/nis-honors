@@ -43,10 +43,10 @@ export async function removeFile(bucket, path) { await supabase.storage.from(buc
 export async function reportItem(kind, targetId, reason) { const { error } = await supabase.from('reports').insert({ reporter_id: (await supabase.auth.getUser()).data.user?.id, kind, target_id: targetId, reason }); return !error; }
 
 // ---- AI tutor
-export async function askAi(messages) {
-  const { data, error } = await supabase.functions.invoke('ask-ai', { body: { messages } });
+export async function askAi(messages, mode = 'chat') {
+  const { data, error } = await supabase.functions.invoke('ask-ai', { body: { messages, mode } });
   if (error) { let code = 'net'; try { code = (await error.context.json()).error || code; } catch { /* ignore */ } return { error: code }; }
-  return data?.reply ? data : { error: 'model_error' };
+  return data?.reply || data?.questions ? data : { error: 'model_error' };
 }
 export const aiStatus = async () => (await rpc('ai_status')).data || null;
 export const aiClear = () => rpc('ai_clear_history');

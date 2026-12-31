@@ -42,5 +42,5 @@ export function levelFor(count, bonus = 0) {
 }
 export { same };
 
-export const tierOfLevel = level => (level >= 6 ? 3 : level >= 3 ? 2 : 1);
+export const tierOfLevel = level => (level >= 10 ? 4 : level >= 6 ? 3 : level >= 3 ? 2 : 1);
 export const tierOfXp = xp => tierOfLevel(Math.floor((xp || 0) / 500) + 1);

@@ -9,6 +9,7 @@ import { applyTheme } from './theme.js';
 import './style.css';
 
 applyTheme();
+try { if (/^#checkin=\d+\.[0-9a-f]{10}$/.test(window.location.hash)) sessionStorage.setItem('nis-pending-checkin', window.location.hash); } catch { /* ignore */ }
 installErrorHandlers();
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__nisInstall = e; window.dispatchEvent(new Event('nis-install-ready')); });
 
