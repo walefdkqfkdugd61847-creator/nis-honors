@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarCheck, Check } from 'lucide-react';
 import { supabase } from '../supabase';
+import { CertQR } from '../components/CertQR';
 
 const ST = { present: ['حاضر', '#34d399'], late: ['متأخر', '#fbbf24'], absent: ['غائب', '#f87171'], excused: ['بعذر', '#60a5fa'] };
 const todayCairo = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -13,6 +14,8 @@ function StaffView({ user }) {
   const [rec, setRec] = useState({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState(null);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     const q = user.role === 'teacher' ? supabase.from('teacher_classes').select('classes(id,name)').then(({ data }) => (data || []).map(r => r.classes).filter(Boolean)) : supabase.from('classes').select('id,name').order('name').then(({ data }) => data || []);
     q.then(list => { setClasses(list); if (list[0]) setCls(String(list[0].id)); });
@@ -26,7 +29,14 @@ function StaffView({ user }) {
       setStudents(st.data || []);
       setRec(Object.fromEntries((at.data || []).map(r => [r.student_id, { status: r.status, note: r.note || '' }])));
     })();
-  }, [cls, day]);
+  }, [cls, day, tick]);
+  useEffect(() => {
+    if (!qr) return undefined;
+    const refresh = async () => { const { data } = await supabase.rpc('qr_token', { p_id: qr.id }); if (data) setQr(q => (q ? { ...q, token: data.token, active: data.active } : q)); setTick(t => t + 1); };
+    refresh(); const t = setInterval(refresh, 8000); return () => clearInterval(t);
+  }, [qr?.id]);
+  const openQr = async () => { const { data, error } = await supabase.rpc('open_qr_session', { p_class: Number(cls), p_minutes: 20 }); if (error || !data) return setMsg('تعذر فتح الجلسة. تأكد من تشغيل supabase/v17.sql.'); setDay(todayCairo()); setQr({ id: data.id, token: '', active: true }); };
+  const closeQr = async () => { await supabase.rpc('close_qr_session', { p_id: qr.id }); setQr(null); };
   const set = (id, patch) => setRec(r => ({ ...r, [id]: { status: 'present', note: '', ...r[id], ...patch } }));
   const allPresent = () => setRec(Object.fromEntries(students.map(s => [s.id, { status: 'present', note: '' }])));
   const save = async () => {
@@ -42,7 +52,9 @@ function StaffView({ user }) {
       <label>اليوم<input type="date" max={todayCairo()} value={day} onChange={e => setDay(e.target.value)}/></label></div>
       {!classes.length && <div className="achievement-demo-note">لا توجد فصول. أنشئ فصلًا من لوحة التحكم وعيّن الطلاب له.</div>}
       <div className="exam-admin-actions"><button type="button" className="exam-secondary" onClick={allPresent}><Check size={14}/> الكل حاضر</button><button type="button" onClick={save} disabled={busy || !students.length}>{busy ? 'جارٍ الحفظ…' : 'حفظ الحضور'}</button></div>
-      {msg && <div className="achievement-demo-note" role="status">{msg}</div>}</section>
+      {msg && <div className="achievement-demo-note" role="status">{msg}</div>}
+      <div className="exam-admin-actions">{!qr ? <button type="button" className="exam-secondary" onClick={openQr} disabled={!cls}>حضور بمسح QR</button> : <button type="button" className="exam-secondary" onClick={closeQr}>إغلاق جلسة QR</button>}</div>
+      {qr && <div className="qr-box">{qr.token ? <><CertQR value={`${window.location.origin}/#checkin=${qr.id}.${qr.token}`} size={220}/><p>اطلب من الطلاب مسح الرمز بكاميرا هواتفهم. يتجدد تلقائيًا كل 30 ثانية، وتتحدث القائمة تحته.</p></> : <p>جارٍ إنشاء الرمز…</p>}</div>}</section>
     <div className="section-list">{students.map(s => <article className="section-card" key={s.id}><div><b>{s.full_name}</b>
       <div className="att-chips">{Object.entries(ST).map(([k, [l, c]]) => <button type="button" key={k} className={rec[s.id]?.status === k ? 'on' : ''} style={{ '--c': c }} onClick={() => set(s.id, { status: k })}>{l}</button>)}</div>
       {rec[s.id] && rec[s.id].status !== 'present' && <input className="att-note" value={rec[s.id].note} maxLength={200} onChange={e => set(s.id, { note: e.target.value })} placeholder="ملاحظة (اختياري)"/>}</div></article>)}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Settings, ShieldCheck, UserRound, LogOut } from 'lucide-react';
 import { supabase } from '../supabase';
 import { getTheme, setTheme } from '../theme';
+import { getFxQuality, setFxQuality } from '../components/frameFx';
 import { ParentInvites } from '../components/ParentInvites';
 import { NotificationPrefs } from '../components/NotificationPrefs';
 
@@ -19,6 +20,7 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
   React.useEffect(() => { const on = () => setCanInstall(true); window.addEventListener('nis-install-ready', on); return () => window.removeEventListener('nis-install-ready', on); }, []);
   const pickTheme = t => { setTheme(t); setThemeState(t); };
   const install = async () => { const e = window.__nisInstall; if (!e) return; e.prompt(); await e.userChoice; window.__nisInstall = null; setCanInstall(false); };
+  const [fxq, setFxq] = useState(getFxQuality());
   const [delMsg, setDelMsg] = useState({ type: '', text: '' });
   const exportData = async () => {
     setBusy('exp'); const { data, error } = await supabase.rpc('export_my_data'); setBusy('');
@@ -87,6 +89,7 @@ export function SettingsPage({ user, onNameChange, onSignOut }) {
     <section className="panel exam-admin">
       <div className="panel-title"><div><Settings size={21}/><h2>المظهر والتطبيق</h2></div></div>
       <div className="shop-tabs"><button className={theme === 'dark' ? 'on' : ''} onClick={() => pickTheme('dark')}>داكن</button><button className={theme === 'light' ? 'on' : ''} onClick={() => pickTheme('light')}>فاتح (تجريبي)</button></div>
+      <div><small style={{ color: '#9c98b0' }}>تأثيرات البراويز المتحركة (تلقائي يخفّفها لو جهازك بطيء):</small><div className="shop-tabs" style={{ marginTop: 6 }}>{[['auto', 'تلقائي'], ['high', 'عالٍ'], ['low', 'منخفض'], ['off', 'إيقاف']].map(([k, l]) => <button key={k} className={fxq === k ? 'on' : ''} onClick={() => { setFxQuality(k); setFxq(k); }}>{l}</button>)}</div></div>
       {canInstall && <div className="exam-admin-actions"><button type="button" onClick={install}>تثبيت التطبيق على جهازك</button></div>}
     </section>
 

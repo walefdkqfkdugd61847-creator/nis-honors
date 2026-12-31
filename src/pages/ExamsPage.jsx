@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { SignedImage } from '../components/SignedImage';
+import { askAi } from '../api';
+import { renderMd } from '../mdLite';
 import { ExamAdmin } from './ExamAdmin';
 import { FrameAdmin } from './FrameAdmin';
 import { FramedAvatar } from '../components/FramedAvatar';
@@ -24,6 +26,24 @@ export const examCatalog = [
     { q: 'ما الغرض الأساسي من Foreign Key؟', options: ['تغيير اسم الجدول', 'تحديد حجم الحقل', 'ربط الجداول والحفاظ على التكامل المرجعي', 'ترتيب النتائج'], answer: 2 },
   ]},
 ];
+
+function ExplainBox({ exam, review, answers }) {
+  const [txt, setTxt] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    setBusy(true); setErr('');
+    const lines = review.wrong.slice(0, 5).map((i, n) => { const q = exam.questions[i]; return `${n + 1}) ${q.q} | الخيارات: ${q.options.map((o, j) => `${String.fromCharCode(65 + j)}-${o}`).join(' ، ')} | إجابتي: ${answers[i] !== undefined ? q.options[answers[i]] : 'لم أجب'}${review.correct ? ` | الإجابة الصحيحة: ${q.options[review.correct[i]]}` : ''}`; });
+    const r = await askAi([{ role: 'user', content: `أخطأت في هذه الأسئلة من اختبار «${exam.title}». اشرح لي سؤالًا بسؤال، ببساطة، كيف أفكر للوصول للإجابة الصحيحة، وما الخطأ الشائع الذي وقعت فيه:\n${lines.join('\n')}` }]);
+    setBusy(false);
+    if (r.error) return setErr({ limit: 'وصلت للحد اليومي للمساعد.', disabled: 'المساعد متوقف حاليًا.' }[r.error] || 'تعذر الاتصال بالمساعد حاليًا.');
+    setTxt(r.reply);
+  };
+  return <div className="exam-review" style={{ borderColor: '#f4c65d55', background: '#f4c65d10' }}>
+    {!txt && <button type="button" className="exam-secondary" onClick={go} disabled={busy}>{busy ? 'المساعد يحلّل أخطاءك…' : '🤖 اشرح لي أخطائي بالمساعد الذكي'}</button>}
+    {err && <div className="auth-error">{err}</div>}{txt && <div className="ai-reply">{renderMd(txt)}</div>}
+  </div>;
+}
 
 const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const isUuid = v => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v);
@@ -103,7 +123,7 @@ export function ExamsPage({ user }) {
   finishRef.current = finishExam;
   if (selectedExam && finished) {
     const score = finalScore;
-    return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><Award size={13}/> EXAM RESULT</span><h1>نتيجة الاختبار</h1><p>{selectedExam.title}</p></div><div className="achievements-heading-icon"><Trophy size={36}/></div></div><section className="panel exam-result-panel"><div className="exam-score-ring"><strong>{Math.round(score / selectedExam.questions.length * 100)}%</strong><span>نتيجتك</span></div><h2>{score === selectedExam.questions.length ? 'ممتاز! إجابات كلها صحيحة' : score > 0 ? 'أحسنت، استمر في التقدم' : 'بداية جيدة، حاول مرة أخرى'}</h2><p>أجبت إجابة صحيحة عن {score} من {selectedExam.questions.length} أسئلة.</p>{review && review.wrong.length > 0 && <div className="exam-review"><h3>راجع هذه الأسئلة</h3>{review.wrong.map(i => <div key={i}><b>{selectedExam.questions[i].q}</b><small>إجابتك: {answers[i] !== undefined ? selectedExam.questions[i].options[answers[i]] : 'بدون إجابة'}{review.correct ? ` · الصحيحة: ${selectedExam.questions[i].options[review.correct[i]]}` : ''}</small></div>)}</div>}{prize && <div className="prize-banner"><FramedAvatar frame={prize} size={56} label="★"/><span>مبروك! حصلت على برواز «{frameName(prize)}» 🎉<br/><small>فعّله من ملفك الشخصي</small></span></div>}<div className="exam-result-actions"><button onClick={() => startExam(selectedExam)}>إعادة الاختبار</button><button className="exam-secondary" onClick={() => setSelectedExam(null)}>العودة للاختبارات</button></div></section></div>;
+    return <div className="exams-page"><div className="achievements-heading"><div><span className="eyebrow"><Award size={13}/> EXAM RESULT</span><h1>نتيجة الاختبار</h1><p>{selectedExam.title}</p></div><div className="achievements-heading-icon"><Trophy size={36}/></div></div><section className="panel exam-result-panel"><div className="exam-score-ring"><strong>{Math.round(score / selectedExam.questions.length * 100)}%</strong><span>نتيجتك</span></div><h2>{score === selectedExam.questions.length ? 'ممتاز! إجابات كلها صحيحة' : score > 0 ? 'أحسنت، استمر في التقدم' : 'بداية جيدة، حاول مرة أخرى'}</h2><p>أجبت إجابة صحيحة عن {score} من {selectedExam.questions.length} أسئلة.</p>{review && review.wrong.length > 0 && isUuid(selectedExam.id) && <ExplainBox exam={selectedExam} review={review} answers={answers}/>}{review && review.wrong.length > 0 && <div className="exam-review"><h3>راجع هذه الأسئلة</h3>{review.wrong.map(i => <div key={i}><b>{selectedExam.questions[i].q}</b><small>إجابتك: {answers[i] !== undefined ? selectedExam.questions[i].options[answers[i]] : 'بدون إجابة'}{review.correct ? ` · الصحيحة: ${selectedExam.questions[i].options[review.correct[i]]}` : ''}</small></div>)}</div>}{prize && <div className="prize-banner"><FramedAvatar frame={prize} size={56} label="★"/><span>مبروك! حصلت على برواز «{frameName(prize)}» 🎉<br/><small>فعّله من ملفك الشخصي</small></span></div>}<div className="exam-result-actions"><button onClick={() => startExam(selectedExam)}>إعادة الاختبار</button><button className="exam-secondary" onClick={() => setSelectedExam(null)}>العودة للاختبارات</button></div></section></div>;
   }
   if (selectedExam) {
     const qi = shuf ? shuf.qOrder[questionIndex] : questionIndex;

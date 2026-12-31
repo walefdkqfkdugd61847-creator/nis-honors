@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Users, GraduationCap, CalendarCheck, Trophy } from 'lucide-react';
 import { supabase } from '../supabase';
+import { WeekSummary } from '../components/WeekSummary';
 
 const ST = { present: 'حاضر', late: 'متأخر', absent: 'غائب', excused: 'بعذر' };
 
@@ -32,6 +33,7 @@ export function ParentPage({ user }) {
     <div className="achievements-heading"><div><span className="eyebrow"><Users size={13}/> PARENT</span><h1>متابعة {kid?.name}</h1><p>{kid?.class ? `الفصل: ${kid.class}` : 'نظرة سريعة على أداء ابنك/ابنتك.'}</p></div><div className="achievements-heading-icon"><Users size={36}/></div></div>
     {kids.length > 1 && <div className="shop-tabs">{kids.map(k => <button key={k.id} className={k.id === sel ? 'on' : ''} onClick={() => setSel(k.id)}>{k.name}</button>)}</div>}
     <div className="an-stats"><div><GraduationCap size={20}/><b>{avg === null ? '—' : `${avg.toFixed(1)}%`}</b><span>متوسط الدرجات</span></div><div><CalendarCheck size={20}/><b>{pct === null ? '—' : `${pct}%`}</b><span>نسبة الحضور</span></div><div><Trophy size={20}/><b>{approved}</b><span>إنجازات معتمدة</span></div></div>
+    <WeekSummary studentId={sel}/>
     <section className="panel"><div className="panel-title"><div><GraduationCap size={20}/><h2>الدرجات حسب المادة</h2></div></div>
       {bySubject.map(x => <div className="an-bar" key={x.s}><span>{x.s}</span><div><i style={{ width: `${Math.min(100, x.sum / x.n)}%` }}/></div><b>{(x.sum / x.n).toFixed(0)}%</b></div>)}{!bySubject.length && <div className="empty">لا توجد درجات مسجلة بعد.</div>}</section>
     <section className="panel"><div className="panel-title"><div><CalendarCheck size={20}/><h2>آخر أيام الحضور</h2></div></div>

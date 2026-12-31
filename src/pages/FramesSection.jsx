@@ -8,7 +8,7 @@ export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, o
   const [busy, setBusy] = useState('');
   const [preview, setPreview] = useState(null);
   const [burst, setBurst] = useState(false);
-  const previewTier = isAdmin ? 3 : Math.floor((stats?.xp || 0) / 500) + 1 >= 6 ? 3 : Math.floor((stats?.xp || 0) / 500) + 1 >= 3 ? 2 : 1;
+  const previewTier = isAdmin ? 3 : Math.floor((stats?.xp || 0) / 500) + 1 >= 10 ? 4 : Math.floor((stats?.xp || 0) / 500) + 1 >= 6 ? 3 : Math.floor((stats?.xp || 0) / 500) + 1 >= 3 ? 2 : 1;
   const goalOf = m => Math.round(Math.min(m.goal, m.cur(stats)) / m.goal * 100);
   const nextMission = MISSIONS.filter(m => !has(m.frame) && goalOf(m) < 100).sort((a, b) => goalOf(b) - goalOf(a))[0];
   const equip = async id => { setBusy(id); await onEquip(id); setBusy(''); };
@@ -18,7 +18,7 @@ export function FramesSection({ owned, equipped, stats, label, isAdmin, isTop, o
       {isAdmin && <div className="achievement-demo-note">كل البراويز مفتوحة لحسابك كمدير للمنصة. اختر أي برواز وفعّله (الافتراضي: «مدير المنصة»).</div>}
       {isTop && !isAdmin && <div className="achievement-demo-note">أنت صاحب المركز الأول! برواز «بطل المنصة» مفعّل مؤقتًا.</div>}
       {nextMission && <div className="next-frame"><FramedAvatar frame={nextMission.frame} size={44} label={label}/><div><b>برواز قادم: {FRAMES.find(f => f.id === nextMission.frame)?.name}</b><small>{nextMission.desc} · {Math.min(nextMission.goal, nextMission.cur(stats))}/{nextMission.goal}</small></div></div>}
-      <div className="achievement-demo-note">✨ تأثير برواز صورتك يزداد مع مستواك: ★★ عند المستوى 3، و★★★ (هالة وجواهر تدور) عند المستوى 6.</div>
+      <div className="achievement-demo-note">✨ تأثير برواز صورتك يزداد مع مستواك: ★★ عند المستوى 3، ★★★ (هالة ورموز تدور) عند 6، و★★★★ (هالة متغيرة الألوان) عند 10. اضغط على صورتك لتشغيل حركة خاصة!</div>
       <div className="frame-grid">{FRAMES.map(f => { const open = has(f.id) || (f.id === 'champion' && isTop);
         return <div className={`frame-card ${open ? '' : 'locked'} ${equipped === f.id ? 'on' : ''}`} key={f.id} onClick={() => setPreview({ ...f, open })}>
           <FramedAvatar frame={f.id} size={58} label={label}/>

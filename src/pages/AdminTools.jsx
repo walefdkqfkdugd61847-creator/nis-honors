@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Bot, Flag, History, DatabaseBackup, Trash2, Globe, Layers, Bug } from 'lucide-react';
+import { Bot, Flag, History, DatabaseBackup, Trash2, Globe, Layers, Bug, Archive } from 'lucide-react';
 import { supabase } from '../supabase';
+import { parseCsv } from '../csv';
 
 const actionText = { mark_attendance: 'تسجيل حضور', set_role: 'تغيير دور', suspend: 'إيقاف حساب', activate: 'تفعيل حساب', import_grades: 'استيراد درجات', delete_account: 'حذف حساب' };
 
@@ -104,6 +105,58 @@ function AiSettings() {
     {msg && <div className="achievement-demo-note">{msg}</div>}<div className="exam-admin-actions"><button type="button" onClick={save}>حفظ</button></div></section>;
 }
 
+function RosterPanel() {
+  const [rows, setRows] = useState(null);
+  const [res, setRes] = useState(null);
+  const [only, setOnly] = useState(false);
+  const [stats, setStats] = useState({ total: 0, claimed: 0 });
+  const [msg, setMsg] = useState('');
+  const loadStats = async () => { const [a, b] = await Promise.all([supabase.from('roster').select('email', { count: 'exact', head: true }), supabase.from('roster').select('email', { count: 'exact', head: true }).eq('claimed', true)]); setStats({ total: a.count || 0, claimed: b.count || 0 }); };
+  useEffect(() => { loadStats(); supabase.from('app_settings').select('value').eq('key', 'roster_only').maybeSingle().then(({ data }) => setOnly(data?.value === true)); }, []);
+  const pick = async e => {
+    setRes(null); const f = e.target.files?.[0]; if (!f) return setRows(null);
+    const t = parseCsv(await f.text()); if (!t.length) return setRows([]);
+    const H = { email: ['email', 'البريد', 'البريد الإلكتروني'], name: ['name', 'الاسم'], class: ['class', 'الفصل'], code: ['code', 'الكود'] };
+    const head = t[0].map(x => x.toLowerCase()); const idx = {}; Object.entries(H).forEach(([k, names]) => { const i = head.findIndex(h => names.includes(h)); if (i >= 0) idx[k] = i; });
+    const has = idx.email !== undefined && idx.name !== undefined; const m = has ? idx : { email: 0, name: 1, class: 2, code: 3 };
+    setRows((has ? t.slice(1) : t).slice(0, 1000).map(r => ({ email: r[m.email] || '', name: r[m.name] || '', class: r[m.class] || '', code: r[m.code] || '' })));
+  };
+  const run = async () => { const { data, error } = await supabase.rpc('import_roster', { p_rows: rows }); setMsg(error ? 'تعذر الاستيراد. شغّل supabase/v17.sql.' : ''); setRes(data); setRows(null); loadStats(); };
+  const toggle = async e => { const v = e.target.checked; setOnly(v); await supabase.from('app_settings').upsert({ key: 'roster_only', value: v }, { onConflict: 'key' }); };
+  return <section className="panel exam-admin"><div className="panel-title"><div><Globe size={20}/><h2>قائمة الطلاب المسبقة (Roster)</h2></div><span className="exam-history-count">{stats.claimed}/{stats.total} سجّلوا</span></div>
+    <p className="auth-legal" style={{ textAlign: 'right', margin: 0 }}>ارفع CSV بأعمدة: email, name, class, code. عندما يسجّل الطالب بنفس البريد (بالإيميل أو Google) يُضبط اسمه وفصله وكوده تلقائيًا. الفصل يجب أن يكون موجودًا بنفس الاسم.</p>
+    <div className="exam-admin-actions"><input type="file" accept=".csv,text/csv" onChange={pick}/></div>
+    {rows && <div className="achievement-demo-note">قُرئ {rows.length} صف. <button type="button" onClick={run} disabled={!rows.length}>استيراد</button></div>}
+    {res && <div className="achievement-demo-note">تم استيراد {res.inserted} وطُبِّق على {res.applied_to_existing} مسجّل سابقًا{res.errors.length ? `، وتعذّر ${res.errors.length}` : ''}.{res.errors.slice(0, 20).map((x, i) => <div key={i} className="import-errors">صف {x.row}: {x.reason}</div>)}</div>}
+    {msg && <div className="auth-error">{msg}</div>}
+    <label style={{ display: 'flex', gap: 10, alignItems: 'center' }}><input type="checkbox" checked={only} onChange={toggle} style={{ width: 22, minHeight: 22 }}/> السماح بالتسجيل لمن في القائمة فقط (وأولياء الأمور المدعوّين)</label></section>;
+}
+
+function YearEnd() {
+  const [classes, setClasses] = useState([]);
+  const [moves, setMoves] = useState({});
+  const [label, setLabel] = useState(`${new Date().getFullYear()}/${new Date().getFullYear() + 1}`);
+  const [confirm, setConfirm] = useState('');
+  const [res, setRes] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { supabase.from('classes').select('id,name').order('name').then(({ data }) => setClasses(data || [])); }, []);
+  const run = async () => {
+    setErr('');
+    const list = Object.entries(moves).filter(([, v]) => v !== '').map(([f, v]) => ({ from: Number(f), to: v === 'none' ? '' : Number(v) }));
+    const { data, error } = await supabase.rpc('archive_year', { p_label: label, p_moves: list });
+    if (error) return setErr(error.message.includes('duplicate') ? 'هذا العام مؤرشف بالفعل بنفس الاسم.' : 'تعذرت الأرشفة. شغّل supabase/v17.sql.');
+    setRes(data); setConfirm('');
+  };
+  return <section className="panel exam-admin"><div className="panel-title"><div><Archive size={20}/><h2>نهاية العام الدراسي</h2></div><span className="exam-history-count">إجراء لا رجعة فيه</span></div>
+    <p className="auth-legal" style={{ textAlign: 'right', margin: 0 }}>يُنقل سجل الدرجات والحضور الحالي إلى الأرشيف (يبقى ظاهرًا للطالب باسم العام)، ثم تُفرَّغ القوائم الحالية، ويُنقل الطلاب بين الفصول دفعة واحدة. الإنجازات والعملات والبراويز تبقى كما هي. خُذ نسخة احتياطية أولًا.</p>
+    <label>اسم العام<input value={label} maxLength={40} onChange={e => setLabel(e.target.value)}/></label>
+    <div className="section-list">{classes.map(c => <div className="audit-row" key={c.id}><span>طلاب {c.name} ينتقلون إلى</span>
+      <select className="role-select" value={moves[c.id] ?? ''} onChange={e => setMoves(m => ({ ...m, [c.id]: e.target.value }))}><option value="">يبقون في فصلهم</option><option value="none">بلا فصل (تخرّجوا)</option>{classes.filter(x => x.id !== c.id).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>)}</div>
+    <label>اكتب «أرشفة» للتأكيد<input value={confirm} onChange={e => setConfirm(e.target.value)}/></label>
+    {err && <div className="auth-error">{err}</div>}{res && <div className="achievement-demo-note">تمت الأرشفة: {res.grades} درجة، {res.attendance} سجل حضور، ونُقل {res.moved} طالب.</div>}
+    <div className="exam-admin-actions"><button type="button" className="danger-btn" onClick={run} disabled={confirm.trim() !== 'أرشفة' || label.trim().length < 1}>أرشِف العام وانقل الطلاب</button></div></section>;
+}
+
 export function AdminTools({ role }) {
-  return <>{(role === 'admin' || role === 'moderator') && <Reports/>}{role === 'admin' && <><AiSettings/><ClassManager/><Domains/><Errors/><Audit/><Backup/></>}</>;
+  return <>{(role === 'admin' || role === 'moderator') && <Reports/>}{role === 'admin' && <><AiSettings/><ClassManager/><RosterPanel/><YearEnd/><Domains/><Errors/><Audit/><Backup/></>}</>;
 }
